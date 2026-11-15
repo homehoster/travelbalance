@@ -1,4 +1,4 @@
-package com.example.travelbalance
+package com.github.homehoster.travelbalance
 
 import io.flutter.embedding.android.FlutterActivity
 
