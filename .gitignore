@@ -170,3 +170,5 @@ _ReSharper*/
 # Ignore Nuget packages folder
 packages/
 
+# Test
+test/*
