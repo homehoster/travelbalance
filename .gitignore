@@ -171,4 +171,4 @@ _ReSharper*/
 packages/
 
 # Test
-test/*
+test/
