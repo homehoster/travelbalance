@@ -84,9 +84,17 @@ jobs:
         if: steps.version.outputs.is_new_version == 'true' || github.event_name == 'workflow_dispatch'
         run: flutter pub get
 
+      - name: Keystore dekodieren
+        run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > ${{ runner.temp }}/app-dev-key.p12
+
       - name: Release-APK bauen
         if: steps.version.outputs.is_new_version == 'true' || github.event_name == 'workflow_dispatch'
         # Flutter zieht sich Version & Build-Nummer direkt aus der pubspec.yaml
+        env:
+          STORE_FILE: ${{ runner.temp }}/app-dev-key.p12
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: flutter build apk --release
 
       - name: APK umbenennen

@@ -8,7 +8,11 @@
 .buildlog/
 .history
 
-
+# Passwort für Android-Keystore-Dateien
+*.jks
+*.p12
+*.keystore
+key.properties
 
 # Flutter repo-specific
 /bin/cache/

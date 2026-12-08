@@ -190,6 +190,10 @@ flutter run
 
 **Android release build (APK):**
 
+>💡 **Keystore-Setup**
+ Before installing the app on a device for the first time, a shared keystore must be created for GitHub and all development machines. This ensures that the app is always signed with the same key. Otherwise, there is a risk that the APK cannot be installed as an update over existing release builds.
+**Guide:** [Keystore Setup](docs/Keystore-Setup.en.md)
+
 ```bash
 flutter build apk --release
 ```
