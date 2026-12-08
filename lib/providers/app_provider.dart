@@ -1,9 +1,10 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/models.dart';
+import '../services/app_translation.dart';
 import '../services/log.dart';
 import '../services/storage_service.dart';
 import '../utils/messenger.dart';
@@ -16,6 +17,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   List<TravelEvent> events = [];
+  AppLocalizations? _localizations;
 
   /// content://-URI des gewählten Sicherungsordners (SAF)
   String? exportDirectory;
@@ -30,6 +32,8 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   EventSortMode sortMode = EventSortMode.dateDesc;
   static const _prefThemeMode = 'themeMode';
   ThemeMode themeMode = ThemeMode.system;
+  static const _prefAppLanguage = 'appLanguage';
+  AppLanguage appLanguage = AppLanguage.system;
   static const _prefAutomaticExport = 'automaticExport';
   bool automaticExport = false;
   static const _prefWriteLogFiles = 'writeLogFiles';
@@ -77,6 +81,11 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
         (mode) => mode.name == savedThemeMode,
         orElse: () => ThemeMode.system,
       );
+      final savedLanguage = prefs.getString(_prefAppLanguage);
+      appLanguage = AppLanguage.values.firstWhere(
+        (language) => language.name == savedLanguage,
+        orElse: () => AppLanguage.system,
+      );
       automaticExport = prefs.getBool(_prefAutomaticExport) ?? false;
       writeLogFiles = prefs.getBool(_prefWriteLogFiles) ?? false;
       final savedBackupCount = prefs.getInt(_prefBackupCount) ?? 5;
@@ -92,12 +101,28 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
             .map((e) => TravelEvent.fromJson(e as Map<String, dynamic>))
             .toList();
       }
+      await _loadLocalizations();
     } catch (e) {
       debugPrint('loadData error: $e');
     }
     _loading = false;
     notifyListeners();
     await checkExportFolder();
+  }
+
+  Future<void> _loadLocalizations() async {
+    final locale =
+        appLanguage.locale ?? WidgetsBinding.instance.platformDispatcher.locale;
+    _localizations = await AppLocalizations.load(locale);
+  }
+
+  String _localizedMessage(
+    String source, [
+    Map<String, Object?> parameters = const {},
+  ]) {
+    final context = messengerKey.currentContext;
+    if (context != null) return context.tr(source, parameters);
+    return _localizations?.translate(source, parameters) ?? source;
   }
 
   /// Prüft den Sicherungsordner und setzt ggf. den Hinweis (Banner).
@@ -112,7 +137,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
       }
     } on StorageFolderException catch (e) {
       folderProblem = true;
-      exportError = e.message;
+      exportError = _localizedMessage(e.message);
     } catch (e) {
       debugPrint('checkExportFolder error: $e');
     }
@@ -131,7 +156,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> exportNow() async {
     if (exportDirectory == null) {
-      throw Exception('Kein Sicherungsordner gewählt');
+      throw Exception(_localizedMessage('Kein Sicherungsordner gewählt'));
     }
     await _persist(export: false);
     await _exportToFolder();
@@ -170,13 +195,19 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
       folderProblem = false;
     } catch (e) {
       folderProblem = e is StorageFolderException;
-      exportError = e.toString();
+      exportError = e is StorageFolderException
+          ? _localizedMessage(e.message)
+          : e.toString();
       debugPrint('Export error: $e');
       messengerKey.currentState
         ?..clearSnackBars()
         ..showSnackBar(
           SnackBar(
-            content: Text('Export fehlgeschlagen: $exportError'),
+            content: Text(
+              _localizedMessage('Export fehlgeschlagen: {error}', {
+                'error': exportError,
+              }),
+            ),
             backgroundColor: Colors.red[700],
             duration: const Duration(seconds: 8),
             action: folderProblem
@@ -193,8 +224,9 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   Map<String, Object> get _settingsJson => {
     'type': 'travelbalance_settings',
-    'version': 1,
+    'version': 2,
     'themeMode': themeMode.name,
+    'appLanguage': appLanguage.name,
     'sortMode': sortMode.name,
     'automaticExport': automaticExport,
     'writeLogFiles': writeLogFiles,
@@ -205,6 +237,7 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> _saveSettings() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_prefThemeMode, themeMode.name);
+    await prefs.setString(_prefAppLanguage, appLanguage.name);
     await prefs.setString(_prefSort, sortMode.name);
     await prefs.setBool(_prefAutomaticExport, automaticExport);
     await prefs.setBool(_prefWriteLogFiles, writeLogFiles);
@@ -225,13 +258,20 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
       folderProblem = false;
     } catch (e) {
       folderProblem = e is StorageFolderException;
-      exportError = e.toString();
+      exportError = e is StorageFolderException
+          ? _localizedMessage(e.message)
+          : e.toString();
       debugPrint('Settings export error: $e');
       messengerKey.currentState
         ?..clearSnackBars()
         ..showSnackBar(
           SnackBar(
-            content: Text('Einstellungen konnten nicht gespeichert werden: $e'),
+            content: Text(
+              _localizedMessage(
+                'Einstellungen konnten nicht gespeichert werden: {error}',
+                {'error': e},
+              ),
+            ),
             backgroundColor: Colors.red[700],
             duration: const Duration(seconds: 8),
           ),
@@ -354,13 +394,15 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<bool> _importSettings(Map<String, dynamic> json) async {
-    if (json['version'] != 1 ||
+    final version = json['version'];
+    if ((version != 1 && version != 2) ||
         json['themeMode'] is! String ||
         json['sortMode'] is! String ||
         json['automaticExport'] is! bool ||
         json['writeLogFiles'] is! bool ||
         json['backupCount'] is! int ||
-        json['saveSettingsFile'] is! bool) {
+        json['saveSettingsFile'] is! bool ||
+        (version == 2 && json['appLanguage'] is! String)) {
       return false;
     }
     final importedTheme = ThemeMode.values.where(
@@ -370,14 +412,19 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
       (mode) => mode.name == json['sortMode'],
     );
     final importedBackupCount = json['backupCount'] as int;
+    final importedLanguage = AppLanguage.values.where(
+      (language) => language.name == json['appLanguage'],
+    );
     if (importedTheme.isEmpty ||
         importedSort.isEmpty ||
+        (version == 2 && importedLanguage.isEmpty) ||
         importedBackupCount < 1 ||
         importedBackupCount > 50) {
       return false;
     }
 
     themeMode = importedTheme.first;
+    if (version == 2) appLanguage = importedLanguage.first;
     sortMode = importedSort.first;
     automaticExport = json['automaticExport'] as bool;
     writeLogFiles = json['writeLogFiles'] as bool;
@@ -396,6 +443,12 @@ class AppProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> setThemeMode(ThemeMode mode) async {
     themeMode = mode;
+    await _saveSettings();
+  }
+
+  Future<void> setAppLanguage(AppLanguage language) async {
+    appLanguage = language;
+    await _loadLocalizations();
     await _saveSettings();
   }
 

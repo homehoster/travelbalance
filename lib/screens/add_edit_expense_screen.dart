@@ -1,9 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../models/models.dart';
+import '../services/app_translation.dart';
 import '../providers/app_provider.dart';
 import '../services/currency_service.dart';
 import '../utils/calculations.dart';
@@ -211,23 +212,29 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
     final payers = _buildPayers();
     if (payers.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Mindestens eine zahlende Person angeben'),
+        SnackBar(
+          content: Text(
+            context.tr('Mindestens eine zahlende Person angeben'),
+          ),
         ),
       );
       return;
     }
     if (_totalPayersOriginal <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Gesamtbetrag muss größer 0 sein')),
+        SnackBar(
+          content: Text(context.tr('Gesamtbetrag muss größer 0 sein')),
+        ),
       );
       return;
     }
     final beneficiaries = _buildBeneficiaries();
     if (beneficiaries.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Mindestens eine begünstigte Person angeben'),
+        SnackBar(
+          content: Text(
+            context.tr('Mindestens eine begünstigte Person angeben'),
+          ),
         ),
       );
       return;
@@ -268,17 +275,20 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final fmt = DateFormat('dd.MM.yy', 'de_DE');
+    final locale = Localizations.localeOf(context).toString();
+    final fmt = DateFormat.yMd(locale);
     final primaryColor = Theme.of(context).colorScheme.primary;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(_isEdit ? 'Ausgabe bearbeiten' : 'Neue Ausgabe'),
+        title: Text(
+          context.tr(_isEdit ? 'Ausgabe bearbeiten' : 'Neue Ausgabe'),
+        ),
         actions: [
           IconButton(
             icon: const Icon(Icons.check),
             onPressed: _save,
-            tooltip: 'Speichern',
+            tooltip: context.tr('Speichern'),
           ),
         ],
       ),
@@ -299,8 +309,8 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
                 children: [
                   const Icon(Icons.calendar_today, size: 18),
                   const SizedBox(width: 8),
-                  const Text(
-                    'Datum:',
+                  Text(
+                    context.tr('Datum:'),
                     style: TextStyle(fontWeight: FontWeight.w500),
                   ),
                   const SizedBox(width: 12),
@@ -311,7 +321,6 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
                         initialDate: _date,
                         firstDate: DateTime(2000),
                         lastDate: DateTime(2100),
-                        locale: const Locale('de', 'DE'),
                       );
                       if (d != null) setState(() => _date = d);
                     },
@@ -324,8 +333,8 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
               // Beschreibung
               TextFormField(
                 controller: _descCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Beschreibung (optional)',
+                decoration: InputDecoration(
+                  labelText: context.tr('Beschreibung (optional)'),
                   border: OutlineInputBorder(),
                   prefixIcon: Icon(Icons.notes),
                   isDense: true,
@@ -340,8 +349,8 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
                     flex: 2,
                     child: DropdownButtonFormField<String>(
                       initialValue: _currency,
-                      decoration: const InputDecoration(
-                        labelText: 'Währung',
+                      decoration: InputDecoration(
+                        labelText: context.tr('Währung'),
                         border: OutlineInputBorder(),
                         isDense: true,
                         contentPadding: EdgeInsets.symmetric(
@@ -385,7 +394,7 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
                             : IconButton(
                                 icon: const Icon(Icons.refresh, size: 18),
                                 onPressed: _fetchRate,
-                                tooltip: 'Kurs abrufen',
+                                tooltip: context.tr('Kurs abrufen'),
                               ),
                       ),
                       keyboardType: const TextInputType.numberWithOptions(
@@ -414,14 +423,19 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
                 initialValue: _categories.contains(_category)
                     ? _category
                     : _categories.first,
-                decoration: const InputDecoration(
-                  labelText: 'Kategorie',
+                decoration: InputDecoration(
+                  labelText: context.tr('Kategorie'),
                   border: OutlineInputBorder(),
                   isDense: true,
                   prefixIcon: Icon(Icons.category_outlined),
                 ),
                 items: _categories
-                    .map((c) => DropdownMenuItem(value: c, child: Text(c)))
+                    .map(
+                      (c) => DropdownMenuItem(
+                        value: c,
+                        child: Text(context.tr(c)),
+                      ),
+                    )
                     .toList(),
                 onChanged: (v) {
                   if (v != null) setState(() => _category = v);
@@ -432,8 +446,8 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
               // Notiz
               TextFormField(
                 controller: _noteCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Notiz (optional)',
+                decoration: InputDecoration(
+                  labelText: context.tr('Notiz (optional)'),
                   border: OutlineInputBorder(),
                   prefixIcon: Icon(Icons.edit_note),
                   isDense: true,
@@ -446,10 +460,10 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
               _SectionCard(
                 color: primaryColor,
                 icon: Icons.payment,
-                title: 'Wer hat bezahlt?',
+                title: context.tr('Wer hat bezahlt?'),
                 trailing: Text(
-                  '${fmtAmt(_totalPayersOriginal, _currency)}'
-                  '${_currency != 'EUR' ? ' = ${fmtEur(_totalPayersEur)}' : ''}',
+                  '${fmtAmt(_totalPayersOriginal, _currency, locale)}'
+                  '${_currency != 'EUR' ? ' = ${fmtEur(_totalPayersEur, locale)}' : ''}',
                   style: TextStyle(
                     color: primaryColor,
                     fontWeight: FontWeight.bold,
@@ -481,7 +495,7 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
               _SectionCard(
                 color: Colors.green[700]!,
                 icon: Icons.people_outline,
-                title: 'Für wen wurde bezahlt?',
+                title: context.tr('Für wen wurde bezahlt?'),
                 trailing: null,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -545,7 +559,9 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
                 child: FilledButton.icon(
                   icon: const Icon(Icons.save),
                   label: Text(
-                    _isEdit ? 'Änderungen speichern' : 'Ausgabe speichern',
+                    context.tr(
+                      _isEdit ? 'Änderungen speichern' : 'Ausgabe speichern',
+                    ),
                   ),
                   onPressed: _save,
                 ),
@@ -631,6 +647,7 @@ class _PayerRowState extends State<_PayerRow> {
 
   @override
   Widget build(BuildContext context) {
+    final locale = Localizations.localeOf(context).toString();
     final amtEur = _parse() * widget.rate;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
@@ -678,7 +695,7 @@ class _PayerRowState extends State<_PayerRow> {
               SizedBox(
                 width: 72,
                 child: Text(
-                  '= ${fmtEur(amtEur)}',
+                  '= ${fmtEur(amtEur, locale)}',
                   style: const TextStyle(fontSize: 11, color: Colors.grey),
                   textAlign: TextAlign.right,
                 ),
@@ -701,7 +718,7 @@ class _SplitToggle extends StatelessWidget {
       children: [
         Expanded(
           child: _ToggleBtn(
-            label: 'Automatisch',
+            label: context.tr('Automatisch'),
             icon: Icons.auto_awesome, // Icons.people,
             selected: isEqual,
             onTap: () => onChanged(true),
@@ -710,7 +727,7 @@ class _SplitToggle extends StatelessWidget {
         const SizedBox(width: 8),
         Expanded(
           child: _ToggleBtn(
-            label: 'Manuell',
+            label: context.tr('Manuell'),
             icon: Icons.tune,
             selected: !isEqual,
             onTap: () => onChanged(false),
@@ -754,7 +771,7 @@ class _ToggleBtn extends StatelessWidget {
             ),
             const SizedBox(width: 4),
             Text(
-              label,
+              context.tr(label),
               style: TextStyle(
                 fontSize: 12,
                 color: selected ? Colors.white : Colors.grey[700],
@@ -786,6 +803,7 @@ class _BeneficiaryEqualRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final locale = Localizations.localeOf(context).toString();
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: Row(
@@ -802,7 +820,7 @@ class _BeneficiaryEqualRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(
-                  fmtAmt(shareOriginal, currency),
+                  fmtAmt(shareOriginal, currency, locale),
                   style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
@@ -810,7 +828,7 @@ class _BeneficiaryEqualRow extends StatelessWidget {
                 ),
                 if (currency != 'EUR')
                   Text(
-                    fmtEur(shareEur),
+                    fmtEur(shareEur, locale),
                     style: TextStyle(fontSize: 11, color: Colors.grey[600]),
                   ),
               ],
@@ -903,6 +921,7 @@ class _DiffRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final locale = Localizations.localeOf(context).toString();
     final isOk = diffOriginal.abs() < 0.01;
     final color =
         isOk ? Colors.green : (diffOriginal < 0 ? Colors.red : Colors.orange);
@@ -915,24 +934,36 @@ class _DiffRow extends StatelessWidget {
       ),
       child: Column(
         children: [
-          _InfoRow('Gesamt Ausgabe:', fmtAmt(totalOriginal, currency)),
-          if (foreign) _InfoRow('  (in EUR):', fmtEur(total)),
-          _InfoRow('Aufgeteilt:', fmtAmt(allocatedOriginal, currency)),
-          if (foreign) _InfoRow('  (in EUR):', fmtEur(allocated)),
           _InfoRow(
-            'Differenz:',
-            '${diffOriginal >= 0 ? '+' : ''}${fmtAmt(diffOriginal, currency)}',
+            context.tr('Gesamt Ausgabe:'),
+            fmtAmt(totalOriginal, currency, locale),
+          ),
+          if (foreign)
+            _InfoRow(context.tr('  (in EUR):'), fmtEur(total, locale)),
+          _InfoRow(
+            context.tr('Aufgeteilt:'),
+            fmtAmt(allocatedOriginal, currency, locale),
+          ),
+          if (foreign)
+            _InfoRow(context.tr('  (in EUR):'), fmtEur(allocated, locale)),
+          _InfoRow(
+            context.tr('Differenz:'),
+            '${diffOriginal >= 0 ? '+' : ''}${fmtAmt(diffOriginal, currency, locale)}',
             valueColor: color,
             bold: true,
           ),
           if (foreign && !isOk)
-            _InfoRow('  (in EUR):',
-                '${diff >= 0 ? '+' : ''}${fmtEur(diff)}'),
+            _InfoRow(context.tr('  (in EUR):'),
+                '${diff >= 0 ? '+' : ''}${fmtEur(diff, locale)}'),
           if (!isOk)
             Text(
               diffOriginal > 0
-                  ? 'Noch ${fmtAmt(diffOriginal, currency)} nicht zugewiesen'
-                  : '${fmtAmt(-diffOriginal, currency)} zu viel zugewiesen',
+                  ? context.tr('Noch {amount} nicht zugewiesen', {
+                      'amount': fmtAmt(diffOriginal, currency, locale),
+                    })
+                  : context.tr('{amount} zu viel zugewiesen', {
+                      'amount': fmtAmt(-diffOriginal, currency, locale),
+                    }),
               style: TextStyle(fontSize: 11, color: color),
             ),
         ],

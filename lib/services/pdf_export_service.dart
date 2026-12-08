@@ -1,10 +1,12 @@
 import 'dart:typed_data';
 
+import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
+import '../services/app_translation.dart';
 import '../models/models.dart';
 import '../utils/calculations.dart';
 
@@ -15,8 +17,9 @@ class PdfExportService {
     TravelEvent ev, {
     DateTime? from,
     DateTime? to,
+    Locale locale = const Locale('de', 'DE'),
   }) async {
-    final bytes = await buildPdf(ev, from: from, to: to);
+    final bytes = await buildPdf(ev, from: from, to: to, locale: locale);
     final safe = ev.name.replaceAll(RegExp(r'[^\w\-]+'), '_');
     await Printing.sharePdf(bytes: bytes, filename: 'TravelBalance_$safe.pdf');
   }
@@ -25,7 +28,12 @@ class PdfExportService {
     TravelEvent ev, {
     DateTime? from,
     DateTime? to,
+    Locale locale = const Locale('de', 'DE'),
   }) async {
+    final localizations = await AppLocalizations.load(locale);
+    String tr(String source, [Map<String, Object?> parameters = const {}]) =>
+        localizations.translate(source, parameters);
+    final localeName = localizations.locale.toString();
     // Schrift mit €-Unterstützung laden (benötigt Internet),
     // sonst Standardschrift und "€" -> "EUR".
     pw.ThemeData? theme;
@@ -39,12 +47,12 @@ class PdfExportService {
     }
     String t(String s) => fallback ? s.replaceAll('€', 'EUR') : s;
 
-    final dateFmt = DateFormat('dd.MM.yyyy', 'de_DE');
+    final dateFmt = DateFormat.yMd(localeName);
     final doc = pw.Document(theme: theme);
     const headColor = PdfColor.fromInt(0xFF1565C0);
 
     pw.Widget h1(String s) => pw.Text(
-      t(s),
+      t('${ev.name} – ${tr(s)}'),
       style: pw.TextStyle(
         fontSize: 20,
         fontWeight: pw.FontWeight.bold,
@@ -54,14 +62,14 @@ class PdfExportService {
     pw.Widget h2(String s) => pw.Padding(
       padding: const pw.EdgeInsets.only(top: 14, bottom: 6),
       child: pw.Text(
-        t(s),
+        t(tr(s)),
         style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold),
       ),
     );
     pw.Widget header(String section) => pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.start,
       children: [
-        h1('${ev.name} – $section'),
+        h1(section),
         pw.SizedBox(height: 2),
         pw.Text(
           '${dateFmt.format(ev.startDate)} – ${dateFmt.format(ev.endDate)}  ·  '
@@ -74,8 +82,11 @@ class PdfExportService {
     pw.Widget footer(pw.Context c) => pw.Align(
       alignment: pw.Alignment.centerRight,
       child: pw.Text(
-        'TravelBalance · erstellt ${dateFmt.format(DateTime.now())} · '
-        'Seite ${c.pageNumber}/${c.pagesCount}',
+        tr('TravelBalance · erstellt {date} · Seite {page}/{pages}', {
+          'date': dateFmt.format(DateTime.now()),
+          'page': c.pageNumber,
+          'pages': c.pagesCount,
+        }),
         style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey600),
       ),
     );
@@ -99,14 +110,21 @@ class PdfExportService {
           header('Salden'),
           h2('Kontostand je Person'),
           pw.TableHelper.fromTextArray(
-            headers: ['Person', 'Bezahlt', 'Anteil', 'Saldo'],
+            headers: [
+              tr('Person'),
+              tr('Bezahlt'),
+              tr('Anteil'),
+              tr('Saldo'),
+            ],
             data: balances
                 .map(
                   (b) => [
                     b.personName,
-                    t(fmtEur(b.paid)),
-                    t(fmtEur(b.owed)),
-                    t('${b.net >= 0 ? '+' : ''}${fmtEur(b.net)}'),
+                    t(fmtEur(b.paid, localeName)),
+                    t(fmtEur(b.owed, localeName)),
+                    t(
+                      '${b.net >= 0 ? '+' : ''}${fmtEur(b.net, localeName)}',
+                    ),
                   ],
                 )
                 .toList(),
@@ -123,16 +141,16 @@ class PdfExportService {
           ),
           h2('Empfohlene Ausgleichszahlungen'),
           if (settlements.isEmpty)
-            pw.Text('Alles ausgeglichen.')
+            pw.Text(tr('Alles ausgeglichen!'))
           else
             pw.TableHelper.fromTextArray(
-              headers: ['Von', 'An', 'Betrag'],
+              headers: [tr('Von'), tr('An'), tr('Betrag')],
               data: settlements
                   .map(
                     (s) => [
                       s.fromPersonName,
                       s.toPersonName,
-                      t(fmtEur(s.amount)),
+                      t(fmtEur(s.amount, localeName)),
                     ],
                   )
                   .toList(),
@@ -144,17 +162,17 @@ class PdfExportService {
             ),
           h2('Erfasste Ausgleichsbuchungen'),
           if (manual.isEmpty)
-            pw.Text('Keine Ausgleichsbuchungen.')
+            pw.Text(tr('Keine Ausgleichsbuchungen.'))
           else
             pw.TableHelper.fromTextArray(
-              headers: ['Datum', 'Von', 'An', 'Betrag'],
+              headers: [tr('Datum'), tr('Von'), tr('An'), tr('Betrag')],
               data: manual
                   .map(
                     (m) => [
                       dateFmt.format(m.date),
                       name(m.fromPersonId),
                       name(m.toPersonId),
-                      t(fmtEur(m.amount)),
+                      t(fmtEur(m.amount, localeName)),
                     ],
                   )
                   .toList(),
@@ -209,7 +227,10 @@ class PdfExportService {
         build: (_) => [
           header('Statistik'),
           pw.Text(
-            'Zeitraum: ${dateFmt.format(fromD)} – ${dateFmt.format(toD)}',
+            tr('Zeitraum: {from} – {to}', {
+              'from': dateFmt.format(fromD),
+              'to': dateFmt.format(toD),
+            }),
           ),
           pw.SizedBox(height: 8),
           pw.Container(
@@ -221,9 +242,13 @@ class PdfExportService {
             child: pw.Row(
               mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
               children: [
-                pw.Text('Gesamtausgaben (${expenses.length} Ausgaben)'),
                 pw.Text(
-                  t(fmtEur(total)),
+                  tr('Gesamtausgaben ({count} Ausgaben)', {
+                    'count': expenses.length,
+                  }),
+                ),
+                pw.Text(
+                  t(fmtEur(total, localeName)),
                   style: pw.TextStyle(
                     fontSize: 16,
                     fontWeight: pw.FontWeight.bold,
@@ -234,12 +259,12 @@ class PdfExportService {
           ),
           h2('Bezahlt je Person'),
           pw.TableHelper.fromTextArray(
-            headers: ['Person', 'Betrag', 'Anteil'],
+            headers: [tr('Person'), tr('Betrag'), tr('Anteil')],
             data: ev.participants
                 .map(
                   (p) => [
                     p.name,
-                    t(fmtEur(paid[p.id] ?? 0)),
+                    t(fmtEur(paid[p.id] ?? 0, localeName)),
                     pct(paid[p.id] ?? 0),
                   ],
                 )
@@ -253,12 +278,12 @@ class PdfExportService {
           ),
           h2('Ausgaben je Person (Anteil)'),
           pw.TableHelper.fromTextArray(
-            headers: ['Person', 'Betrag', 'Anteil'],
+            headers: [tr('Person'), tr('Betrag'), tr('Anteil')],
             data: ev.participants
                 .map(
                   (p) => [
                     p.name,
-                    t(fmtEur(owed[p.id] ?? 0)),
+                    t(fmtEur(owed[p.id] ?? 0, localeName)),
                     pct(owed[p.id] ?? 0),
                   ],
                 )
@@ -272,12 +297,18 @@ class PdfExportService {
           ),
           h2('Ausgaben nach Kategorie'),
           if (catSorted.isEmpty)
-            pw.Text('Keine Ausgaben im Zeitraum.')
+            pw.Text(tr('Keine Ausgaben im Zeitraum.'))
           else
             pw.TableHelper.fromTextArray(
-              headers: ['Kategorie', 'Betrag', 'Anteil'],
+              headers: [tr('Kategorie'), tr('Betrag'), tr('Anteil')],
               data: catSorted
-                  .map((e) => [e.key, t(fmtEur(e.value)), pct(e.value)])
+                  .map(
+                    (e) => [
+                      tr(e.key),
+                      t(fmtEur(e.value, localeName)),
+                      pct(e.value),
+                    ],
+                  )
                   .toList(),
               headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold),
               headerDecoration: const pw.BoxDecoration(
@@ -294,7 +325,7 @@ class PdfExportService {
 
     // ───────────────────────── AUSGABEN ─────────────────────────
     final sorted = [...ev.expenses]..sort((a, b) => a.date.compareTo(b.date));
-    final shortFmt = DateFormat('dd.MM.yy', 'de_DE');
+    final shortFmt = DateFormat.yMd(localeName);
 
     doc.addPage(
       pw.MultiPage(
@@ -304,37 +335,39 @@ class PdfExportService {
         build: (_) => [
           header('Ausgaben'),
           if (sorted.isEmpty)
-            pw.Text('Keine Ausgaben erfasst.')
+            pw.Text(tr('Keine Ausgaben erfasst.'))
           else
             pw.TableHelper.fromTextArray(
               headers: [
-                'Datum',
-                'Kategorie',
-                'Beschreibung',
-                'Bezahlt von',
-                'Für',
-                'Betrag (EUR)',
-                'Originalbetrag',
+                tr('Datum'),
+                tr('Kategorie'),
+                tr('Beschreibung'),
+                tr('Bezahlt von'),
+                tr('Für'),
+                tr('Betrag (EUR)'),
+                tr('Originalbetrag'),
               ],
               data: sorted.map((e) {
                 final payers = e.payers
                     .map((p) => name(p.personId))
                     .join(', ');
                 final bens = e.beneficiaries.length == ev.participants.length
-                    ? 'Alle'
+                    ? tr('Alle')
                     : e.beneficiaries.map((b) => name(b.personId)).join(', ');
                 final desc = e.note.isEmpty
                     ? e.description
                     : '${e.description}${e.description.isEmpty ? '' : '\n'}'
-                          'Notiz: ${e.note}';
+                          '${tr('Notiz')}: ${e.note}';
                 return [
                   shortFmt.format(e.date),
-                  e.category,
+                  tr(e.category),
                   desc,
                   payers,
                   bens,
-                  t(fmtEur(e.totalEur)),
-                  e.currency == 'EUR' ? '' : t(fmtAmt(e.totalOriginal, e.currency)),
+                  t(fmtEur(e.totalEur, localeName)),
+                  e.currency == 'EUR'
+                      ? ''
+                      : t(fmtAmt(e.totalOriginal, e.currency, localeName)),
                 ];
               }).toList(),
               headerStyle: pw.TextStyle(
@@ -363,7 +396,14 @@ class PdfExportService {
           pw.Align(
             alignment: pw.Alignment.centerRight,
             child: pw.Text(
-              t('Summe: ${fmtEur(sorted.fold(0.0, (s, e) => s + e.totalEur))}'),
+              tr('Summe: {amount}', {
+                'amount': t(
+                  fmtEur(
+                    sorted.fold(0.0, (s, e) => s + e.totalEur),
+                    localeName,
+                  ),
+                ),
+              }),
               style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
             ),
           ),

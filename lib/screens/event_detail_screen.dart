@@ -1,9 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../models/models.dart';
+import '../services/app_translation.dart';
 import '../providers/app_provider.dart';
 import '../utils/calculations.dart';
 import '../widgets/app_drawer.dart';
@@ -45,8 +46,8 @@ class _EventDetailScreenState extends State<EventDetailScreen>
     final evIdx = prov.events.indexWhere((e) => e.id == widget.eventId);
     if (evIdx < 0) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Nicht gefunden')),
-        body: const Center(child: Text('Reise nicht gefunden')),
+        appBar: AppBar(title: Text(context.tr('Nicht gefunden'))),
+        body: Center(child: Text(context.tr('Reise nicht gefunden'))),
       );
     }
     final ev = prov.events[evIdx];
@@ -57,14 +58,23 @@ class _EventDetailScreenState extends State<EventDetailScreen>
         actions: [
           IconButton(
             icon: const Icon(Icons.share),
-            tooltip: 'Als PDF teilen',
+            tooltip: context.tr('Als PDF teilen'),
             onPressed: () async {
               try {
-                await PdfExportService.shareEventPdf(ev, from: _statFrom, to: _statTo);
+                await PdfExportService.shareEventPdf(
+                  ev,
+                  from: _statFrom,
+                  to: _statTo,
+                  locale: Localizations.localeOf(context),
+                );
               } catch (e) {
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('PDF-Fehler: $e')),
+                    SnackBar(
+                      content: Text(
+                        context.tr('PDF-Fehler: {error}', {'error': e}),
+                      ),
+                    ),
                   );
                 }
               }
@@ -72,7 +82,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
           ),
           IconButton(
             icon: const Icon(Icons.edit_outlined),
-            tooltip: 'Bearbeiten',
+            tooltip: context.tr('Bearbeiten'),
             onPressed: () => Navigator.push(
               context,
               MaterialPageRoute(
@@ -86,10 +96,13 @@ class _EventDetailScreenState extends State<EventDetailScreen>
           labelColor: Colors.white,
           unselectedLabelColor: Colors.white60,
           indicatorColor: Colors.white,
-          tabs: const [
-            Tab(icon: Icon(Icons.receipt_long), text: 'Ausgaben'),
-            Tab(icon: Icon(Icons.bar_chart), text: 'Statistik'),
-            Tab(icon: Icon(Icons.account_balance_wallet), text: 'Salden'),
+          tabs: [
+            Tab(icon: const Icon(Icons.receipt_long), text: context.tr('Ausgaben')),
+            Tab(icon: const Icon(Icons.bar_chart), text: context.tr('Statistik')),
+            Tab(
+              icon: const Icon(Icons.account_balance_wallet),
+              text: context.tr('Salden'),
+            ),
           ],
         ),
       ),
@@ -118,7 +131,7 @@ class _EventDetailScreenState extends State<EventDetailScreen>
                   builder: (_) => AddEditExpenseScreen(eventId: widget.eventId),
                 ),
               ),
-              tooltip: 'Neue Ausgabe',
+              tooltip: context.tr('Neue Ausgabe'),
               child: const Icon(Icons.add),
             )
           : null,
@@ -144,12 +157,12 @@ class _ExpensesTab extends StatelessWidget {
             Icon(Icons.receipt_long, size: 64, color: Colors.grey[300]),
             const SizedBox(height: 12),
             Text(
-              'Noch keine Ausgaben',
+              context.tr('Noch keine Ausgaben'),
               style: TextStyle(color: Colors.grey[600]),
             ),
             const SizedBox(height: 8),
             Text(
-              'Tippe auf + um eine Ausgabe hinzuzufügen',
+              context.tr('Tippe auf + um eine Ausgabe hinzuzufügen'),
               style: TextStyle(color: Colors.grey[500], fontSize: 13),
             ),
           ],
@@ -185,7 +198,8 @@ class _ExpenseCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final prov = context.read<AppProvider>();
-    final fmt = DateFormat('dd.MM.yy', 'de_DE');
+    final locale = Localizations.localeOf(context).toString();
+    final fmt = DateFormat.yMd(locale);
     final payerNames = expense.payers
         .map((p) => _personName(p.personId))
         .join(', ');
@@ -219,7 +233,7 @@ class _ExpenseCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Text(
-                        fmtEur(expense.totalEur),
+                        fmtEur(expense.totalEur, locale),
                         style: const TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: 16,
@@ -227,7 +241,7 @@ class _ExpenseCard extends StatelessWidget {
                       ),
                       if (expense.currency != 'EUR')
                         Text(
-                          '(${fmtAmt(expense.totalOriginal, expense.currency)})',
+                          '(${fmtAmt(expense.totalOriginal, expense.currency, locale)})',
                           style: TextStyle(
                             fontSize: 11,
                             color: Colors.grey[500],
@@ -241,18 +255,18 @@ class _ExpenseCard extends StatelessWidget {
                         final ok = await showDialog<bool>(
                           context: context,
                           builder: (_) => AlertDialog(
-                            title: const Text('Ausgabe löschen?'),
+                            title: Text(context.tr('Ausgabe löschen?')),
                             actions: [
                               TextButton(
                                 onPressed: () => Navigator.pop(context, false),
-                                child: const Text('Abbrechen'),
+                                child: Text(context.tr('Abbrechen')),
                               ),
                               TextButton(
                                 onPressed: () => Navigator.pop(context, true),
                                 style: TextButton.styleFrom(
                                   foregroundColor: Colors.red,
                                 ),
-                                child: const Text('Löschen'),
+                                child: Text(context.tr('Löschen')),
                               ),
                             ],
                           ),
@@ -280,12 +294,14 @@ class _ExpenseCard extends StatelessWidget {
               ],
               const SizedBox(height: 6),
               Text(
-                'Bezahlt von: $payerNames',
+                context.tr('Bezahlt von: {payers}', {
+                  'payers': payerNames,
+                }),
                 style: TextStyle(fontSize: 12, color: Colors.grey[700]),
               ),
               if (expense.note.isNotEmpty)
                 Text(
-                  'Notiz: ${expense.note}',
+                  context.tr('Notiz: {note}', {'note': expense.note}),
                   style: TextStyle(
                     fontSize: 12,
                     color: Colors.grey[600],
@@ -326,7 +342,7 @@ class _CategoryBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
       ),
       child: Text(
-        category,
+        context.tr(category),
         style: TextStyle(
           color: _color,
           fontSize: 11,
@@ -380,7 +396,8 @@ class _StatisticsTabState extends State<_StatisticsTab> {
 
   @override
   Widget build(BuildContext context) {
-    final fmt = DateFormat('dd.MM.yyyy', 'de_DE');
+    final locale = Localizations.localeOf(context).toString();
+    final fmt = DateFormat.yMd(locale);
     final expenses = _filtered;
     final total = expenses.fold(0.0, (s, e) => s + e.totalEur);
 
@@ -437,8 +454,8 @@ class _StatisticsTabState extends State<_StatisticsTab> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Zeitraum',
+                  Text(
+                    context.tr('Zeitraum'),
                     style: TextStyle(fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 8),
@@ -452,13 +469,14 @@ class _StatisticsTabState extends State<_StatisticsTab> {
                               initialDate: _fromDate,
                               firstDate: firstExpDate,
                               lastDate: _toDate,
-                              locale: const Locale('de', 'DE'),
                             );
                             // "Von"-Picker
                             if (d != null) widget.onRangeChanged(d, widget.to);   
                           },
                           child: Text(
-                            'Von: ${fmt.format(_fromDate)}',
+                            context.tr('Von: {date}', {
+                              'date': fmt.format(_fromDate),
+                            }),
                             style: const TextStyle(fontSize: 12),
                           ),
                         ),
@@ -472,20 +490,21 @@ class _StatisticsTabState extends State<_StatisticsTab> {
                               initialDate: _toDate,
                               firstDate: _fromDate,
                               lastDate: lastExpDate,
-                              locale: const Locale('de', 'DE'),
                             );
                             // "Bis"-Picker
                             if (d != null) widget.onRangeChanged(widget.from, d);
                           },
                           child: Text(
-                            'Bis: ${fmt.format(_toDate)}',
+                            context.tr('Bis: {date}', {
+                              'date': fmt.format(_toDate),
+                            }),
                             style: const TextStyle(fontSize: 12),
                           ),
                         ),
                       ),
                       IconButton(
                         icon: const Icon(Icons.refresh, size: 18),
-                        tooltip: 'Zurücksetzen',
+                        tooltip: context.tr('Zurücksetzen'),
                         onPressed: () => widget.onRangeChanged(null, null),
                       ),
                     ],
@@ -508,16 +527,18 @@ class _StatisticsTabState extends State<_StatisticsTab> {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Gesamtausgaben'),
+                      Text(context.tr('Gesamtausgaben')),
                       Text(
-                        fmtEur(total),
+                        fmtEur(total, locale),
                         style: const TextStyle(
                           fontSize: 24,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
                       Text(
-                        '${expenses.length} Ausgaben',
+                        context.tr('{count} Ausgaben', {
+                          'count': expenses.length,
+                        }),
                         style: TextStyle(fontSize: 12, color: Colors.grey[700]),
                       ),
                     ],
@@ -529,8 +550,8 @@ class _StatisticsTabState extends State<_StatisticsTab> {
           const SizedBox(height: 12),
 
           // Bezahlt je Person
-          const Text(
-            'Bezahlt je Person',
+          Text(
+            context.tr('Bezahlt je Person'),
             style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
           ),
           const SizedBox(height: 8),
@@ -554,8 +575,8 @@ class _StatisticsTabState extends State<_StatisticsTab> {
           const SizedBox(height: 12),
 
           // Ausgaben je Person (Anteil)
-          const Text(
-            'Ausgaben je Person (Anteil)',
+          Text(
+            context.tr('Ausgaben je Person (Anteil)'),
             style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
           ),
           const SizedBox(height: 8),
@@ -580,8 +601,8 @@ class _StatisticsTabState extends State<_StatisticsTab> {
 
           // Ausgaben je Kategorie
           if (catSorted.isNotEmpty) ...[
-            const Text(
-              'Ausgaben nach Kategorie',
+            Text(
+              context.tr('Ausgaben nach Kategorie'),
               style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
             ),
             const SizedBox(height: 8),
@@ -592,7 +613,7 @@ class _StatisticsTabState extends State<_StatisticsTab> {
                   children: catSorted.map((e) {
                     final pct = total > 0 ? e.value / total : 0.0;
                     return _StatRow(
-                      name: e.key,
+                      name: context.tr(e.key),
                       amount: e.value,
                       percent: pct,
                       color: Colors.green[700]!,
@@ -625,6 +646,7 @@ class _StatRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final locale = Localizations.localeOf(context).toString();
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
@@ -650,7 +672,7 @@ class _StatRow extends StatelessWidget {
           SizedBox(
             width: 80,
             child: Text(
-              fmtEur(amount),
+              fmtEur(amount, locale),
               textAlign: TextAlign.right,
               style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 13),
             ),
@@ -683,13 +705,13 @@ class _BalancesTabState extends State<_BalancesTab> {
     String toId = participants[1].id;
     DateTime date = DateTime.now();
     final amtCtrl = TextEditingController(text: '0,00');
-    final fmt = DateFormat('dd.MM.yy', 'de_DE');
+    final fmt = DateFormat.yMd(Localizations.localeOf(context).toString());
 
     showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDlg) => AlertDialog(
-          title: const Text('Ausgleichsbuchung'),
+          title: Text(ctx.tr('Ausgleichsbuchung')),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -704,7 +726,6 @@ class _BalancesTabState extends State<_BalancesTab> {
                       initialDate: date,
                       firstDate: DateTime(2000),
                       lastDate: DateTime(2100),
-                      locale: const Locale('de', 'DE'),
                     );
                     if (d != null) setDlg(() => date = d);
                   },
@@ -714,8 +735,8 @@ class _BalancesTabState extends State<_BalancesTab> {
                 DropdownButtonFormField<String>(
                   key: ValueKey('from_$fromId'),
                   initialValue: fromId,
-                  decoration: const InputDecoration(
-                    labelText: 'Von (Zahler)',
+                  decoration: InputDecoration(
+                    labelText: ctx.tr('Von (Zahler)'),
                     border: OutlineInputBorder(),
                     isDense: true,
                   ),
@@ -738,8 +759,8 @@ class _BalancesTabState extends State<_BalancesTab> {
                 DropdownButtonFormField<String>(
                   key: ValueKey('to_$toId'),
                   initialValue: toId,
-                  decoration: const InputDecoration(
-                    labelText: 'An (Empfänger)',
+                  decoration: InputDecoration(
+                    labelText: ctx.tr('An (Empfänger)'),
                     border: OutlineInputBorder(),
                     isDense: true,
                   ),
@@ -761,8 +782,8 @@ class _BalancesTabState extends State<_BalancesTab> {
                 // Betrag
                 TextField(
                   controller: amtCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Betrag (€)',
+                  decoration: InputDecoration(
+                    labelText: ctx.tr('Betrag (€)'),
                     border: OutlineInputBorder(),
                     isDense: true,
                     suffixText: '€',
@@ -780,7 +801,7 @@ class _BalancesTabState extends State<_BalancesTab> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Abbrechen'),
+              child: Text(ctx.tr('Abbrechen')),
             ),
             FilledButton(
               onPressed: () async {
@@ -799,7 +820,7 @@ class _BalancesTabState extends State<_BalancesTab> {
                 );
                 if (ctx.mounted) Navigator.pop(ctx);
               },
-              child: const Text('Speichern'),
+              child: Text(ctx.tr('Speichern')),
             ),
           ],
         ),
@@ -816,9 +837,10 @@ class _BalancesTabState extends State<_BalancesTab> {
     );
     final balances = calculateBalances(ev);
     final settlements = calculateSettlements(balances);
-    final fmt = DateFormat('dd.MM.yy', 'de_DE');
+    final locale = Localizations.localeOf(context).toString();
+    final fmt = DateFormat.yMd(locale);
 
-    String _name(String id) => ev.participants
+    String name(String id) => ev.participants
         .firstWhere((p) => p.id == id, orElse: () => Person(name: '?'))
         .name;
 
@@ -828,8 +850,8 @@ class _BalancesTabState extends State<_BalancesTab> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Kontostand
-          const Text(
-            'Kontostand je Person',
+          Text(
+            context.tr('Kontostand je Person'),
             style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
           ),
           const SizedBox(height: 8),
@@ -837,8 +859,8 @@ class _BalancesTabState extends State<_BalancesTab> {
           const SizedBox(height: 16),
 
           // Empfohlene Ausgleichszahlungen
-          const Text(
-            'Empfohlene Ausgleichszahlungen',
+          Text(
+            context.tr('Empfohlene Ausgleichszahlungen'),
             style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
           ),
           const SizedBox(height: 8),
@@ -847,10 +869,10 @@ class _BalancesTabState extends State<_BalancesTab> {
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Row(
-                  children: const [
+                  children: [
                     Icon(Icons.check_circle, color: Colors.green),
                     SizedBox(width: 8),
-                    Text('Alles ausgeglichen!'),
+                      Text(context.tr('Alles ausgeglichen!')),
                   ],
                 ),
               ),
@@ -862,14 +884,14 @@ class _BalancesTabState extends State<_BalancesTab> {
           // Ausgleichsbuchungen (manuell)
           Row(
             children: [
-              const Text(
-                'Ausgleichsbuchungen',
+              Text(
+                context.tr('Ausgleichsbuchungen'),
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
               ),
               const Spacer(),
               FilledButton.icon(
                 icon: const Icon(Icons.add, size: 16),
-                label: const Text('Erfassen'),
+                label: Text(context.tr('Erfassen')),
                 style: FilledButton.styleFrom(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 12,
@@ -887,7 +909,7 @@ class _BalancesTabState extends State<_BalancesTab> {
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Text(
-                  'Noch keine Ausgleichsbuchungen',
+                  context.tr('Noch keine Ausgleichsbuchungen'),
                   style: TextStyle(color: Colors.grey[600]),
                 ),
               ),
@@ -912,14 +934,14 @@ class _BalancesTabState extends State<_BalancesTab> {
                           ),
                           children: [
                             TextSpan(
-                              text: _name(ms.fromPersonId),
+                              text: name(ms.fromPersonId),
                               style: const TextStyle(
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
                             const TextSpan(text: ' → '),
                             TextSpan(
-                              text: _name(ms.toPersonId),
+                              text: name(ms.toPersonId),
                               style: const TextStyle(
                                 fontWeight: FontWeight.bold,
                               ),
@@ -935,7 +957,7 @@ class _BalancesTabState extends State<_BalancesTab> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            fmtEur(ms.amount),
+                            fmtEur(ms.amount, locale),
                             style: const TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: 16,
@@ -952,12 +974,12 @@ class _BalancesTabState extends State<_BalancesTab> {
                               final ok = await showDialog<bool>(
                                 context: context,
                                 builder: (_) => AlertDialog(
-                                  title: const Text('Buchung löschen?'),
+                                  title: Text(context.tr('Buchung löschen?')),
                                   actions: [
                                     TextButton(
                                       onPressed: () =>
                                           Navigator.pop(context, false),
-                                      child: const Text('Abbrechen'),
+                                      child: Text(context.tr('Abbrechen')),
                                     ),
                                     TextButton(
                                       onPressed: () =>
@@ -965,7 +987,7 @@ class _BalancesTabState extends State<_BalancesTab> {
                                       style: TextButton.styleFrom(
                                         foregroundColor: Colors.red,
                                       ),
-                                      child: const Text('Löschen'),
+                                      child: Text(context.tr('Löschen')),
                                     ),
                                   ],
                                 ),
@@ -999,6 +1021,7 @@ class _BalanceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final locale = Localizations.localeOf(context).toString();
     final isPositive = balance.net >= 0;
     final color = isPositive ? Colors.green[700]! : Colors.red[700]!;
     return Card(
@@ -1024,7 +1047,10 @@ class _BalanceCard extends StatelessWidget {
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                   Text(
-                    'Bezahlt: ${fmtEur(balance.paid)}  Anteil: ${fmtEur(balance.owed)}',
+                    context.tr('Bezahlt: {paid}  Anteil: {owed}', {
+                      'paid': fmtEur(balance.paid, locale),
+                      'owed': fmtEur(balance.owed, locale),
+                    }),
                     style: TextStyle(fontSize: 11, color: Colors.grey[600]),
                   ),
                 ],
@@ -1034,7 +1060,7 @@ class _BalanceCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(
-                  '${balance.net >= 0 ? '+' : ''}${fmtEur(balance.net)}',
+                  '${balance.net >= 0 ? '+' : ''}${fmtEur(balance.net, locale)}',
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     color: color,
@@ -1042,7 +1068,7 @@ class _BalanceCard extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  isPositive ? 'bekommt zurück' : 'schuldet',
+                  context.tr(isPositive ? 'bekommt zurück' : 'schuldet'),
                   style: TextStyle(fontSize: 11, color: color),
                 ),
               ],
@@ -1060,6 +1086,7 @@ class _SettlementCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final locale = Localizations.localeOf(context).toString();
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       color: Colors.orange[50],
@@ -1078,7 +1105,7 @@ class _SettlementCard extends StatelessWidget {
                       text: settlement.fromPersonName,
                       style: const TextStyle(fontWeight: FontWeight.bold),
                     ),
-                    const TextSpan(text: ' zahlt '),
+                    TextSpan(text: ' ${context.tr('zahlt')} '),
                     TextSpan(
                       text: settlement.toPersonName,
                       style: const TextStyle(fontWeight: FontWeight.bold),
@@ -1088,7 +1115,7 @@ class _SettlementCard extends StatelessWidget {
               ),
             ),
             Text(
-              fmtEur(settlement.amount),
+              fmtEur(settlement.amount, locale),
               style: const TextStyle(
                 fontWeight: FontWeight.bold,
                 fontSize: 16,

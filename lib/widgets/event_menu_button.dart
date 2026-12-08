@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../services/app_translation.dart';
 import '../models/models.dart';
 import '../providers/app_provider.dart';
 import '../screens/add_edit_event_screen.dart';
@@ -34,17 +35,21 @@ class EventMenuButton extends StatelessWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Reise löschen?'),
-        content: Text('"${event.name}" und alle Ausgaben werden gelöscht.'),
+        title: Text(context.tr('Reise löschen?')),
+        content: Text(
+          context.tr('{name} und alle Ausgaben werden gelöscht.', {
+            'name': '"${event.name}"',
+          }),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Abbrechen'),
+            child: Text(context.tr('Abbrechen')),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: TextButton.styleFrom(foregroundColor: Colors.red),
-            child: const Text('Löschen'),
+            child: Text(context.tr('Löschen')),
           ),
         ],
       ),
@@ -61,11 +66,14 @@ class EventMenuButton extends StatelessWidget {
         if (v == 'edit') _edit(context);
         if (v == 'delete') _delete(context);
       },
-      itemBuilder: (_) => const [
-        PopupMenuItem(value: 'edit', child: Text('Bearbeiten')),
+      itemBuilder: (_) => [
+        PopupMenuItem(value: 'edit', child: Text(context.tr('Bearbeiten'))),
         PopupMenuItem(
           value: 'delete',
-          child: Text('Löschen', style: TextStyle(color: Colors.red)),
+          child: Text(
+            context.tr('Löschen'),
+            style: const TextStyle(color: Colors.red),
+          ),
         ),
       ],
     );

@@ -4,11 +4,16 @@ import 'package:intl/intl.dart';
 
 import '../models/models.dart';
 
-// ── Zahlenformatierung (deutsch: 1.234,56 €) ───────────────────────────────
-final _numFmt = NumberFormat('#,##0.00', 'de_DE');
-String fmtEur(double v) => '${_numFmt.format(v)} €';
-String fmtAmt(double v, String currency) =>
-    currency == 'EUR' ? fmtEur(v) : '${_numFmt.format(v)} $currency';
+// ── Zahlenformatierung ──────────────────────────────────────────────────────
+String fmtEur(double v, [String locale = 'de_DE']) =>
+    '${NumberFormat('#,##0.00', locale).format(v)} €';
+String fmtAmt(
+  double v,
+  String currency, [
+  String locale = 'de_DE',
+]) => currency == 'EUR'
+    ? fmtEur(v, locale)
+    : '${NumberFormat('#,##0.00', locale).format(v)} $currency';
 
 // ── Saldoberechnung ─────────────────────────────────────────────────────────
 class PersonBalance {

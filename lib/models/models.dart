@@ -1,4 +1,4 @@
-library travelbalance;
+library;
 
 import 'package:uuid/uuid.dart';
 

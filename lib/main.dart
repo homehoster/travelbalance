@@ -1,15 +1,20 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:provider/provider.dart';
 
+import 'services/app_translation.dart';
 import 'providers/app_provider.dart';
 import 'screens/home_screen.dart';
 import 'utils/messenger.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await initializeDateFormatting('de_DE');
+  await Future.wait([
+    initializeDateFormatting('de_DE'),
+    initializeDateFormatting('en_US'),
+    initializeDateFormatting('fr_FR'),
+    initializeDateFormatting('es_ES'),
+  ]);
   final provider = AppProvider();
   await provider.loadData();
   runApp(
@@ -25,18 +30,17 @@ class TravelBalanceApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final themeMode = context.watch<AppProvider>().themeMode;
+    final appProvider = context.watch<AppProvider>();
     return MaterialApp(
       scaffoldMessengerKey: messengerKey,
       title: 'TravelBalance',
       debugShowCheckedModeBanner: false,
       localizationsDelegates: const [
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
+        AppLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ],
-      supportedLocales: const [Locale('de', 'DE'), Locale('en', 'US')],
-      locale: const Locale('de', 'DE'),
+      supportedLocales: AppLocalizations.supportedLocales,
+      locale: appProvider.appLanguage.locale,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
           seedColor: const Color(0xFF1565C0),
@@ -82,7 +86,7 @@ class TravelBalanceApp extends StatelessWidget {
           ),
         ),
       ),
-      themeMode: themeMode,
+      themeMode: appProvider.themeMode,
       home: const HomeScreen(),
     );
   }

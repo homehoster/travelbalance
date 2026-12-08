@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../services/app_translation.dart';
 import '../providers/app_provider.dart';
 import '../screens/event_detail_screen.dart';
 import '../screens/add_edit_event_screen.dart';
@@ -38,7 +39,7 @@ class AppDrawer extends StatelessWidget {
                     'assets/icon/app_icon.png',
                     width: 64,
                     height: 64,
-                    errorBuilder: (_, __, ___) => const Icon(
+                    errorBuilder: (_, _, _) => const Icon(
                       Icons.travel_explore,
                       size: 64,
                       color: Colors.white,
@@ -46,7 +47,7 @@ class AppDrawer extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 16),
-                const Column(
+                Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -60,7 +61,7 @@ class AppDrawer extends StatelessWidget {
                     ),
                     SizedBox(height: 4),
                     Text(
-                      'Reisekosten teilen',
+                      context.tr('Reisekosten teilen'),
                       style: TextStyle(color: Colors.white70, fontSize: 13),
                     ),
                   ],
@@ -76,59 +77,60 @@ class AppDrawer extends StatelessWidget {
               children: [
                 // Abschnittsheader "Meine Reisen"
                 InkWell(
-                onTap: () {
-                  Navigator.pop(context); // Drawer schließen
-                  Navigator.of(context).popUntil((r) => r.isFirst);
-                },
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 8, 4),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.luggage,
-                        size: 16,
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        'Meine Reisen',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 13,
+                  onTap: () {
+                    Navigator.pop(context); // Drawer schließen
+                    Navigator.of(context).popUntil((r) => r.isFirst);
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 8, 4),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.luggage,
+                          size: 16,
                           color: Theme.of(context).colorScheme.primary,
                         ),
-                      ),
-                      const Spacer(),
-                      IconButton(
-                        icon: const Icon(Icons.add_circle_outline, size: 20),
-                        tooltip: 'Neue Reise',
-                        color: Theme.of(context).colorScheme.primary,
-                        onPressed: () {
-                          Navigator.pop(context);
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => const AddEditEventScreen(),
-                            ),
-                          );
-                        },
-                      ),
-                    ],
+                        const SizedBox(width: 6),
+                        Text(
+                          context.tr('Meine Reisen'),
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
+                        ),
+                        const Spacer(),
+                        IconButton(
+                          icon: const Icon(Icons.add_circle_outline, size: 20),
+                          tooltip: context.tr('Neue Reise'),
+                          color: Theme.of(context).colorScheme.primary,
+                          onPressed: () {
+                            Navigator.pop(context);
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const AddEditEventScreen(),
+                              ),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
                 const Divider(height: 1),
 
                 if (prov.events.isEmpty)
                   Padding(
                     padding: const EdgeInsets.all(16),
                     child: Text(
-                      'Noch keine Reisen',
+                      context.tr('Noch keine Reisen'),
                       style: TextStyle(color: Colors.grey[500], fontSize: 13),
                     ),
                   )
                 else
-                  ...prov.sortedEvents.map(   // statt prov.events.map
+                  ...prov.sortedEvents.map(
+                    // statt prov.events.map
                     (ev) => ListTile(
                       dense: true,
                       leading: CircleAvatar(
@@ -150,8 +152,10 @@ class AppDrawer extends StatelessWidget {
                         style: const TextStyle(fontSize: 14),
                       ),
                       subtitle: Text(
-                        '${ev.participants.length} Personen · '
-                        '${ev.expenses.length} Ausgaben',
+                        context.tr('{people} Personen · {expenses} Ausgaben', {
+                          'people': ev.participants.length,
+                          'expenses': ev.expenses.length,
+                        }),
                         style: TextStyle(fontSize: 11, color: Colors.grey[600]),
                       ),
                       trailing: EventMenuButton(
@@ -179,7 +183,7 @@ class AppDrawer extends StatelessWidget {
           const Divider(height: 1),
           ListTile(
             leading: const Icon(Icons.settings_outlined),
-            title: const Text('Einstellungen'),
+            title: Text(context.tr('Einstellungen')),
             onTap: () {
               Navigator.pop(context);
               Navigator.push(

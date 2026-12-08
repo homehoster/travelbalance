@@ -1,9 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+
 import '../models/models.dart';
+import '../services/app_translation.dart';
 import '../providers/app_provider.dart';
- 
+
 /// Eine eigene Kategorie im Editor.
 /// [original] = gespeicherter Name (null = in dieser Sitzung neu angelegt),
 /// [name] = aktueller Name im Editor.
@@ -12,60 +14,60 @@ class _CatEntry {
   String name;
   _CatEntry({this.original, required this.name});
 }
- 
+
 class AddEditEventScreen extends StatefulWidget {
   final String? eventId;
   const AddEditEventScreen({super.key, this.eventId});
- 
+
   @override
   State<AddEditEventScreen> createState() => _AddEditEventScreenState();
 }
- 
+
 class _AddEditEventScreenState extends State<AddEditEventScreen> {
   static const _fallbackCategory = 'Sonstiges';
- 
+
   final _formKey = GlobalKey<FormState>();
   final _nameCtrl = TextEditingController();
   DateTime _startDate = DateTime.now();
   DateTime _endDate = DateTime.now().add(const Duration(days: 7));
- 
+
   /// Arbeitskopien (gleiche IDs wie im gespeicherten Event). Änderungen
   /// wirken sich erst beim Speichern auf die Reise aus.
   final List<Person> _participants = [];
   final List<_CatEntry> _categories = [];
- 
+
   /// Originalnamen gelöschter Kategorien (Ausgaben werden beim Speichern
   /// auf [_fallbackCategory] umgehängt).
   final List<String> _deletedCategories = [];
- 
+
   /// Verwendung im gespeicherten Event: personId -> Anzahl Einträge,
   /// Kategoriename -> Anzahl Ausgaben.
   final Map<String, int> _personUsage = {};
   final Map<String, int> _categoryUsage = {};
- 
+
   bool _isEdit = false;
   String? _eventId;
- 
+
   @override
   void initState() {
     super.initState();
     if (widget.eventId != null) {
       _isEdit = true;
       _eventId = widget.eventId;
-      final ev = context
-          .read<AppProvider>()
-          .events
-          .firstWhere((e) => e.id == widget.eventId);
+      final ev = context.read<AppProvider>().events.firstWhere(
+        (e) => e.id == widget.eventId,
+      );
       _nameCtrl.text = ev.name;
       _startDate = ev.startDate;
       _endDate = ev.endDate;
       // Kopien mit gleicher ID: Abbrechen verändert die Reise nicht.
-      _participants
-          .addAll(ev.participants.map((p) => Person(id: p.id, name: p.name)));
+      _participants.addAll(
+        ev.participants.map((p) => Person(id: p.id, name: p.name)),
+      );
       _categories.addAll(
         ev.customCategories.map((c) => _CatEntry(original: c, name: c)),
       );
- 
+
       for (final e in ev.expenses) {
         _categoryUsage[e.category] = (_categoryUsage[e.category] ?? 0) + 1;
         final ids = {
@@ -83,15 +85,15 @@ class _AddEditEventScreenState extends State<AddEditEventScreen> {
       }
     }
   }
- 
+
   @override
   void dispose() {
     _nameCtrl.dispose();
     super.dispose();
   }
- 
+
   // ── Datum ──────────────────────────────────────────────────────────────────
- 
+
   Future<void> _pickStartDate() async {
     final d = await showDatePicker(
       context: context,
@@ -106,7 +108,7 @@ class _AddEditEventScreenState extends State<AddEditEventScreen> {
       });
     }
   }
- 
+
   Future<void> _pickEndDate() async {
     final d = await showDatePicker(
       context: context,
@@ -116,9 +118,9 @@ class _AddEditEventScreenState extends State<AddEditEventScreen> {
     );
     if (d != null) setState(() => _endDate = d);
   }
- 
+
   // ── Namensdialog ───────────────────────────────────────────────────────────
- 
+
   Future<String?> _askName({
     required String title,
     required String label,
@@ -137,45 +139,45 @@ class _AddEditEventScreenState extends State<AddEditEventScreen> {
       ),
     );
   }
- 
+
   // ── Personen ───────────────────────────────────────────────────────────────
- 
+
   String? _validatePerson(String v, {Person? exclude}) {
     final s = v.trim();
-    if (s.isEmpty) return 'Name erforderlich';
+    if (s.isEmpty) return context.tr('Name erforderlich');
     final lower = s.toLowerCase();
     for (final p in _participants) {
       if (!identical(p, exclude) && p.name.toLowerCase() == lower) {
-        return 'Diese Person gibt es bereits';
+        return context.tr('Diese Person gibt es bereits');
       }
     }
     return null;
   }
- 
+
   Future<void> _addParticipant() async {
     final v = await _askName(
-      title: 'Person hinzufügen',
-      label: 'Name',
-      confirm: 'Hinzufügen',
+      title: context.tr('Person hinzufügen'),
+      label: context.tr('Name'),
+      confirm: context.tr('Hinzufügen'),
       validator: (s) => _validatePerson(s),
     );
     if (v != null && mounted) {
       setState(() => _participants.add(Person(name: v)));
     }
   }
- 
+
   Future<void> _renameParticipant(Person p) async {
     final v = await _askName(
-      title: 'Person umbenennen',
-      label: 'Name',
-      confirm: 'Übernehmen',
+      title: context.tr('Person umbenennen'),
+      label: context.tr('Name'),
+      confirm: context.tr('Übernehmen'),
       initial: p.name,
       validator: (s) => _validatePerson(s, exclude: p),
     );
     // Nur der Name ändert sich, die ID bleibt.
     if (v != null && mounted) setState(() => p.name = v);
   }
- 
+
   Future<void> _removeParticipant(int index) async {
     final p = _participants[index];
     final n = _personUsage[p.id] ?? 0;
@@ -183,17 +185,17 @@ class _AddEditEventScreenState extends State<AddEditEventScreen> {
       await showDialog<void>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('Person kann nicht entfernt werden'),
+          title: Text(context.tr('Person kann nicht entfernt werden')),
           content: Text(
-            '${p.name} kommt in $n ${n == 1 ? 'Eintrag' : 'Einträgen'} '
-            '(Ausgaben bzw. Ausgleichsbuchungen) vor. '
-            'Entferne oder ändere zuerst diese Einträge, '
-            'sonst stimmen die Salden nicht mehr.',
+            context.tr(
+              '{name} wird in {count} Buchungen verwendet. Entferne oder ändere diese zuerst, damit die Salden weiterhin stimmen.',
+              {'name': p.name, 'count': n},
+            ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('OK'),
+              child: Text(context.tr('OK')),
             ),
           ],
         ),
@@ -202,68 +204,77 @@ class _AddEditEventScreenState extends State<AddEditEventScreen> {
     }
     setState(() => _participants.removeAt(index));
   }
- 
+
   // ── Kategorien ─────────────────────────────────────────────────────────────
- 
+
   String? _validateCategory(String v, {_CatEntry? exclude}) {
     final s = v.trim();
-    if (s.isEmpty) return 'Name erforderlich';
+    if (s.isEmpty) return context.tr('Name erforderlich');
     final lower = s.toLowerCase();
-    if (TravelEvent.defaultCategories.any((d) => d.toLowerCase() == lower)) {
-      return 'Standardkategorie existiert bereits';
+    if (TravelEvent.defaultCategories.any(
+      (category) =>
+          category.toLowerCase() == lower ||
+          context.tr(category).toLowerCase() == lower,
+    )) {
+      return context.tr('Standardkategorie existiert bereits');
     }
     for (final c in _categories) {
       if (!identical(c, exclude) && c.name.toLowerCase() == lower) {
-        return 'Kategorie existiert bereits';
+        return context.tr('Kategorie existiert bereits');
       }
     }
     return null;
   }
- 
+
   Future<void> _addCategory() async {
     final v = await _askName(
-      title: 'Kategorie hinzufügen',
-      label: 'Kategoriename',
-      confirm: 'Hinzufügen',
+      title: context.tr('Kategorie hinzufügen'),
+      label: context.tr('Kategoriename'),
+      confirm: context.tr('Hinzufügen'),
       validator: (s) => _validateCategory(s),
     );
     if (v != null && mounted) {
       setState(() => _categories.add(_CatEntry(name: v)));
     }
   }
- 
+
   Future<void> _renameCategory(_CatEntry c) async {
     final v = await _askName(
-      title: 'Kategorie umbenennen',
-      label: 'Kategoriename',
-      confirm: 'Übernehmen',
+      title: context.tr('Kategorie umbenennen'),
+      label: context.tr('Kategoriename'),
+      confirm: context.tr('Übernehmen'),
       initial: c.name,
       validator: (s) => _validateCategory(s, exclude: c),
     );
     if (v != null && mounted) setState(() => c.name = v);
   }
- 
+
   Future<void> _removeCategory(_CatEntry c) async {
     final n = c.original == null ? 0 : (_categoryUsage[c.original!] ?? 0);
     if (n > 0) {
       final ok = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('Kategorie löschen?'),
+          title: Text(context.tr('Kategorie löschen?')),
           content: Text(
-            '"${c.name}" wird in $n ${n == 1 ? 'Ausgabe' : 'Ausgaben'} '
-            'verwendet. Diese werden beim Speichern auf '
-            '"$_fallbackCategory" gesetzt.',
+            context.tr(
+              '{name} wird in {count} Ausgaben verwendet. Diese werden beim Speichern der Kategorie „{category}“ zugeordnet.',
+              {
+                'name': '"${c.name}"',
+                'count': n,
+                'category': context.tr(_fallbackCategory),
+              },
+            ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Abbrechen'),
+              child: Text(context.tr('Abbrechen')),
             ),
             TextButton(
               onPressed: () => Navigator.pop(ctx, true),
               style: TextButton.styleFrom(foregroundColor: Colors.red),
-              child: const Text('Löschen'),
+              child: Text(context.tr('Löschen')),
             ),
           ],
         ),
@@ -276,31 +287,33 @@ class _AddEditEventScreenState extends State<AddEditEventScreen> {
       if (c.original != null) _deletedCategories.add(c.original!);
     });
   }
- 
+
   // ── Speichern ──────────────────────────────────────────────────────────────
- 
+
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
     if (_participants.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Bitte mindestens eine Person hinzufügen')),
+        SnackBar(
+          content: Text(context.tr('Bitte mindestens eine Person hinzufügen')),
+        ),
       );
       return;
     }
     final prov = context.read<AppProvider>();
     final customNames = _categories.map((c) => c.name).toList();
- 
+
     if (_isEdit && _eventId != null) {
       final ev = prov.events.firstWhere((e) => e.id == _eventId);
       ev.name = _nameCtrl.text.trim();
       ev.startDate = _startDate;
       ev.endDate = _endDate;
- 
+
       // Personen: gleiche IDs, ggf. neuer Name
       ev.participants
         ..clear()
         ..addAll(_participants);
- 
+
       // Kategorien: alte -> neue Namen in einem Rutsch anwenden
       // (gleichzeitig, damit Tausch/Kettenumbenennungen korrekt sind).
       final mapping = <String, String>{};
@@ -321,7 +334,7 @@ class _AddEditEventScreenState extends State<AddEditEventScreen> {
       ev.customCategories
         ..clear()
         ..addAll(customNames);
- 
+
       await prov.updateEvent(ev);
     } else {
       await prov.addEvent(
@@ -336,22 +349,22 @@ class _AddEditEventScreenState extends State<AddEditEventScreen> {
     }
     if (mounted) Navigator.pop(context);
   }
- 
+
   // ── UI ─────────────────────────────────────────────────────────────────────
- 
+
   @override
   Widget build(BuildContext context) {
-    final fmt = DateFormat('dd.MM.yyyy');
+    final fmt = DateFormat.yMd(Localizations.localeOf(context).toString());
     final primary = Theme.of(context).colorScheme.primary;
- 
+
     return Scaffold(
       appBar: AppBar(
-        title: Text(_isEdit ? 'Reise bearbeiten' : 'Neue Reise'),
+        title: Text(context.tr(_isEdit ? 'Reise bearbeiten' : 'Neue Reise')),
         actions: [
           IconButton(
             icon: const Icon(Icons.check),
             onPressed: _save,
-            tooltip: 'Speichern',
+            tooltip: context.tr('Speichern'),
           ),
         ],
       ),
@@ -369,18 +382,19 @@ class _AddEditEventScreenState extends State<AddEditEventScreen> {
             children: [
               TextFormField(
                 controller: _nameCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Reisename *',
+                decoration: InputDecoration(
+                  labelText: context.tr('Reisename *'),
                   border: OutlineInputBorder(),
                   prefixIcon: Icon(Icons.travel_explore),
                 ),
                 textCapitalization: TextCapitalization.words,
-                validator: (v) =>
-                    v?.trim().isEmpty == true ? 'Name erforderlich' : null,
+                validator: (v) => v?.trim().isEmpty == true
+                    ? context.tr('Name erforderlich')
+                    : null,
               ),
               const SizedBox(height: 16),
-              const Text(
-                'Zeitraum',
+              Text(
+                context.tr('Zeitraum'),
                 style: TextStyle(fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 8),
@@ -389,7 +403,11 @@ class _AddEditEventScreenState extends State<AddEditEventScreen> {
                   Expanded(
                     child: OutlinedButton.icon(
                       icon: const Icon(Icons.calendar_today, size: 16),
-                      label: Text('Von: ${fmt.format(_startDate)}'),
+                      label: Text(
+                        context.tr('Von: {date}', {
+                          'date': fmt.format(_startDate),
+                        }),
+                      ),
                       onPressed: _pickStartDate,
                     ),
                   ),
@@ -397,25 +415,29 @@ class _AddEditEventScreenState extends State<AddEditEventScreen> {
                   Expanded(
                     child: OutlinedButton.icon(
                       icon: const Icon(Icons.calendar_today, size: 16),
-                      label: Text('Bis: ${fmt.format(_endDate)}'),
+                      label: Text(
+                        context.tr('Bis: {date}', {
+                          'date': fmt.format(_endDate),
+                        }),
+                      ),
                       onPressed: _pickEndDate,
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 20),
- 
+
               // ── Personen ──
               Row(
                 children: [
-                  const Text(
-                    'Personen',
+                  Text(
+                    context.tr('Personen'),
                     style: TextStyle(fontWeight: FontWeight.bold),
                   ),
                   const Spacer(),
                   TextButton.icon(
                     icon: const Icon(Icons.person_add, size: 18),
-                    label: const Text('Hinzufügen'),
+                    label: Text(context.tr('Hinzufügen')),
                     onPressed: _addParticipant,
                   ),
                 ],
@@ -441,7 +463,7 @@ class _AddEditEventScreenState extends State<AddEditEventScreen> {
                     children: [
                       IconButton(
                         icon: const Icon(Icons.edit_outlined, size: 20),
-                        tooltip: 'Umbenennen',
+                        tooltip: context.tr('Umbenennen'),
                         onPressed: () => _renameParticipant(p),
                       ),
                       IconButton(
@@ -450,7 +472,9 @@ class _AddEditEventScreenState extends State<AddEditEventScreen> {
                           color: used ? Colors.grey : Colors.red,
                           size: 20,
                         ),
-                        tooltip: used ? 'In Verwendung' : 'Entfernen',
+                        tooltip: context.tr(
+                          used ? 'In Verwendung' : 'Entfernen',
+                        ),
                         onPressed: () => _removeParticipant(entry.key),
                       ),
                     ],
@@ -461,29 +485,33 @@ class _AddEditEventScreenState extends State<AddEditEventScreen> {
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   child: Text(
-                    'Noch keine Personen',
+                    context.tr('Noch keine Personen'),
                     style: TextStyle(color: Colors.grey[500], fontSize: 13),
                   ),
                 ),
               const SizedBox(height: 20),
- 
+
               // ── Kategorien ──
               Row(
                 children: [
-                  const Text(
-                    'Eigene Kategorien',
+                  Text(
+                    context.tr('Eigene Kategorien'),
                     style: TextStyle(fontWeight: FontWeight.bold),
                   ),
                   const Spacer(),
                   TextButton.icon(
                     icon: const Icon(Icons.add, size: 18),
-                    label: const Text('Hinzufügen'),
+                    label: Text(context.tr('Hinzufügen')),
                     onPressed: _addCategory,
                   ),
                 ],
               ),
               Text(
-                'Standard: ${TravelEvent.defaultCategories.join(', ')}',
+                context.tr('Standard: {categories}', {
+                  'categories': TravelEvent.defaultCategories
+                      .map((category) => context.tr(category))
+                      .join(', '),
+                }),
                 style: TextStyle(fontSize: 11, color: Colors.grey[500]),
               ),
               const SizedBox(height: 4),
@@ -497,7 +525,7 @@ class _AddEditEventScreenState extends State<AddEditEventScreen> {
                           c.name,
                           style: const TextStyle(fontSize: 13),
                         ),
-                        tooltip: 'Tippen zum Umbenennen',
+                        tooltip: context.tr('Tippen zum Umbenennen'),
                         onPressed: () => _renameCategory(c),
                         deleteIcon: const Icon(Icons.close, size: 16),
                         onDeleted: () => _removeCategory(c),
@@ -509,7 +537,7 @@ class _AddEditEventScreenState extends State<AddEditEventScreen> {
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   child: Text(
-                    'Keine eigenen Kategorien',
+                    context.tr('Keine eigenen Kategorien'),
                     style: TextStyle(color: Colors.grey[500], fontSize: 13),
                   ),
                 ),
@@ -519,7 +547,9 @@ class _AddEditEventScreenState extends State<AddEditEventScreen> {
                 child: FilledButton.icon(
                   icon: const Icon(Icons.save),
                   label: Text(
-                    _isEdit ? 'Änderungen speichern' : 'Reise erstellen',
+                    context.tr(
+                      _isEdit ? 'Änderungen speichern' : 'Reise erstellen',
+                    ),
                   ),
                   onPressed: _save,
                 ),
@@ -531,7 +561,7 @@ class _AddEditEventScreenState extends State<AddEditEventScreen> {
     );
   }
 }
- 
+
 /// Dialog mit Textfeld und Inline-Validierung. Besitzt seinen eigenen
 /// Controller, damit dieser sauber (nach der Schließ-Animation) entsorgt wird.
 class _NameDialog extends StatefulWidget {
@@ -540,7 +570,7 @@ class _NameDialog extends StatefulWidget {
   final String confirmLabel;
   final String? initial;
   final String? Function(String) validator;
- 
+
   const _NameDialog({
     required this.title,
     required this.label,
@@ -548,22 +578,23 @@ class _NameDialog extends StatefulWidget {
     required this.validator,
     this.initial,
   });
- 
+
   @override
   State<_NameDialog> createState() => _NameDialogState();
 }
- 
+
 class _NameDialogState extends State<_NameDialog> {
-  late final TextEditingController _ctrl =
-      TextEditingController(text: widget.initial);
+  late final TextEditingController _ctrl = TextEditingController(
+    text: widget.initial,
+  );
   String? _error;
- 
+
   @override
   void dispose() {
     _ctrl.dispose();
     super.dispose();
   }
- 
+
   void _submit() {
     final v = _ctrl.text.trim();
     final err = widget.validator(v);
@@ -573,7 +604,7 @@ class _NameDialogState extends State<_NameDialog> {
     }
     Navigator.pop(context, v);
   }
- 
+
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
@@ -595,7 +626,7 @@ class _NameDialogState extends State<_NameDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Abbrechen'),
+          child: Text(context.tr('Abbrechen')),
         ),
         FilledButton(onPressed: _submit, child: Text(widget.confirmLabel)),
       ],

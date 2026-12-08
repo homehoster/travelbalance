@@ -1,15 +1,15 @@
-# TravelBalance – Code-Dokumentation
+# TravelBalance — Code Documentation
 
-> Reisekosten einfach aufteilen · Flutter-App · Stand: November 2026
+> Split travel expenses with ease · Flutter app
 
-[← Zurück zur Startseite (README)](../README.md)
+[🇩🇪 Deutsche Dokumentation](DOKUMENTATION.de.md) · [Back to the README](../README.md)
 
 ---
 
-## Inhaltsverzeichnis
+## Contents
 
-1. [Projektstruktur](#1-projektstruktur)
-2. [main.dart](#2-maindart)
+1. [Project structure](#1-project-structure)
+2. [main.dart and localization](#2-maindart-and-localization)
 3. [models/models.dart](#3-modelsmodelsdart)
 4. [providers/app_provider.dart](#4-providersapp_providerdart)
 5. [services/storage_service.dart](#5-servicesstorage_servicedart)
@@ -26,350 +26,359 @@
 16. [screens/settings_screen.dart](#16-screenssettings_screendart)
 17. [widgets/app_drawer.dart](#17-widgetsapp_drawerdart)
 18. [widgets/event_menu_button.dart](#18-widgetsevent_menu_buttondart)
-19. [Datenfluss & Architektur](#19-datenfluss--architektur)
-20. [Dateiformat des JSON-Exports](#20-dateiformat-des-json-exports)
-21. [pubspec.yaml – Abhängigkeiten](#21-pubspecyaml--abhängigkeiten)
-22. [Android-Build-Konfiguration](#22-android-build-konfiguration)
+19. [Data flow and architecture](#19-data-flow-and-architecture)
+20. [JSON export format](#20-json-export-format)
+21. [pubspec.yaml dependencies](#21-pubspecyaml-dependencies)
+22. [Android build configuration](#22-android-build-configuration)
 
 ---
 
-## 1. Projektstruktur
+## 1. Project structure
 
-```
+```text
 lib/
-├── main.dart                          # App-Einstiegspunkt, Theme, Lokalisierung
+├── main.dart                          # App entry point, theme, localization
+├── l10n/
+│   └── app_localizations.dart         # JSON-backed translations and language options
 ├── models/
-│   └── models.dart                    # Datenmodelle (Person, Expense, TravelEvent …)
+│   └── models.dart                    # Person, Expense, TravelEvent, and related models
 ├── providers/
-│   └── app_provider.dart              # State-Management (ChangeNotifier)
+│   └── app_provider.dart              # Central state management (ChangeNotifier)
 ├── services/
-│   ├── storage_service.dart           # JSON-Export in SAF-Ordner + Backup-Rotation
-│   ├── currency_service.dart          # Währungskurse via Frankfurter API
-│   ├── pdf_export_service.dart        # PDF-Bericht (Salden, Statistik, Ausgaben)
-│   ├── log.dart                       # Datei-Logging mit Rotation
-│   └── formatjson.dart                # JSON hübsch formatieren
+│   ├── storage_service.dart           # SAF JSON export and backup rotation
+│   ├── currency_service.dart          # Exchange rates via Frankfurter API
+│   ├── pdf_export_service.dart        # Localized PDF reports
+│   ├── log.dart                       # Rotating file logger
+│   └── formatjson.dart                # Pretty-print JSON
 ├── utils/
-│   ├── calculations.dart              # Saldoberechnung, Zahlenformatierung
-│   └── messenger.dart                 # Globaler ScaffoldMessenger-Key
+│   ├── calculations.dart              # Balances, settlements, number formatting
+│   └── messenger.dart                 # Global ScaffoldMessenger key
 ├── screens/
-│   ├── home_screen.dart               # Startseite – Reiseliste
-│   ├── add_edit_event_screen.dart     # Reise anlegen / bearbeiten
-│   ├── add_edit_expense_screen.dart   # Ausgabe anlegen / bearbeiten
-│   ├── event_detail_screen.dart       # Tabs: Ausgaben / Statistik / Salden
-│   └── settings_screen.dart           # Einstellungen (Ordner, Import/Export, Log)
+│   ├── home_screen.dart               # Trip list
+│   ├── add_edit_event_screen.dart     # Create or edit a trip
+│   ├── add_edit_expense_screen.dart   # Create or edit an expense
+│   ├── event_detail_screen.dart       # Expenses, statistics, and balances
+│   └── settings_screen.dart           # Storage, backup, appearance, language, diagnostics
 └── widgets/
-    ├── app_drawer.dart                # Seitenmenü (Drawer)
-    └── event_menu_button.dart         # 3-Punkte-Menü einer Reise
+    ├── app_drawer.dart                # Navigation drawer
+    └── event_menu_button.dart         # Trip actions menu
+
+assets/
+├── icon/
+└── locales/
+    ├── de.json
+    ├── en.json
+    ├── fr.json
+    └── es.json
 ```
 
 ---
 
-## 2. main.dart
+## 2. main.dart and localization
 
-**Zweck:** Einstiegspunkt der App. Initialisiert Provider und Lokalisierung und startet den Widget-Tree.
+**Purpose:** Initializes Flutter, date symbols, and the app provider, then creates the widget tree.
 
-### `main()` *(async)*
-- Ruft `WidgetsFlutterBinding.ensureInitialized()` auf (Pflicht bei asynchronem `main`)
-- Initialisiert deutsche Datumsformate via `initializeDateFormatting('de_DE')`
-- Erstellt `AppProvider` und lädt gespeicherte Daten (`loadData()`)
-- Startet die App mit `ChangeNotifierProvider.value`, sodass der Provider im gesamten Widget-Tree verfügbar ist
+### `main()`
 
-### `class TravelBalanceApp` *(StatelessWidget)*
-Definiert das `MaterialApp`:
+- Calls `WidgetsFlutterBinding.ensureInitialized()`.
+- Initializes date symbols for German, English, French, and Spanish.
+- Creates `AppProvider` and loads saved data and preferences.
+- Starts the app with `ChangeNotifierProvider.value`.
 
-| Einstellung | Wert |
-|-------------|------|
-| Lokalisierung | `GlobalMaterialLocalizations`, `GlobalWidgetsLocalizations`, `GlobalCupertinoLocalizations`; `locale: de_DE`, unterstützt `de_DE` und `en_US` |
-| Theme | Material 3, Seed-Farbe `#1565C0` (Blau), Sekundärfarbe `#F59E0B` (Amber); AppBar und FAB in Blau; Karten mit 12 px Radius |
-| `scaffoldMessengerKey` | `messengerKey` (siehe [utils/messenger.dart](#11-utilsmessengerdart)) |
-| Startseite | `HomeScreen` |
+### `TravelBalanceApp`
+
+Configures `MaterialApp` with:
+
+| Setting | Value |
+|---------|-------|
+| App translations | `AppLocalizations.delegate`, which loads `assets/locales/{language}.json` |
+| Material and widget translations | `GlobalMaterialLocalizations.delegates` |
+| Supported locales | German (`de_DE`), English (`en_US`), French (`fr_FR`), Spanish (`es_ES`) |
+| Default language selection | `AppLanguage.system`; a null `MaterialApp.locale` lets Flutter follow the device language |
+| Unsupported system locale | Flutter falls back to the first supported locale, German |
+| Theme | Material 3, seed colour `#1565C0`, secondary colour `#F59E0B` |
+| `scaffoldMessengerKey` | `messengerKey` from `utils/messenger.dart` |
+| Home screen | `HomeScreen` |
+
+### `AppLanguage`
+
+The persisted language preference is one of `system`, `german`, `english`, `french`, or `spanish`. Each explicit option resolves to a locale; `system` resolves to `null` so the operating system determines the locale.
+
+### `AppLocalizations`
+
+Loads the locale JSON file using Flutter's asset bundle. The German source phrases are translation keys; missing entries fall back to the source phrase. `BuildContext.tr()` performs lookups and substitutes `{placeholder}` values. The supported JSON files share the same set of keys.
 
 ---
 
 ## 3. models/models.dart
 
-**Zweck:** Alle Datenklassen der App. Jede Klasse implementiert `fromJson` / `toJson` für die JSON-Persistenz. IDs sind UUIDs (Paket `uuid`).
+**Purpose:** Defines the app's data classes. Models implement `fromJson` and `toJson` for local persistence and backups. IDs are UUIDs generated with the `uuid` package.
 
-### `class Person`
-Reiseteilnehmer.
+### `Person`
 
-| Feld | Typ | Beschreibung |
-|------|-----|--------------|
-| `id` | `String` | UUID, automatisch generiert |
-| `name` | `String` | Anzeigename (veränderbar, die `id` bleibt beim Umbenennen gleich) |
+A traveller in a trip.
 
-`==` und `hashCode` vergleichen über die `id`.
+| Field | Type | Description |
+|-------|------|-------------|
+| `id` | `String` | Generated UUID; remains unchanged when the person is renamed |
+| `name` | `String` | Display name |
 
----
+Equality and `hashCode` are based on `id`.
 
-### `class PayerEntry`
-Ein einzelner Zahler innerhalb einer Ausgabe (mehrere Zahler pro Ausgabe möglich).
+### `PayerEntry`
 
-| Feld | Typ | Beschreibung |
-|------|-----|--------------|
-| `personId` | `String` | Referenz auf `Person.id` |
-| `amount` | `double` | Betrag in **Originalwährung** |
+A payer within an expense; an expense can have multiple payers.
 
----
+| Field | Type | Description |
+|-------|------|-------------|
+| `personId` | `String` | Reference to `Person.id` |
+| `amount` | `double` | Amount in the expense's original currency |
 
-### `class BeneficiaryEntry`
-Eine begünstigte Person innerhalb einer Ausgabe.
+### `BeneficiaryEntry`
 
-| Feld | Typ | Beschreibung |
-|------|-----|--------------|
-| `personId` | `String` | Referenz auf `Person.id` |
-| `amount` | `double` | Anteil in **EUR** |
+A person who benefits from an expense.
 
----
+| Field | Type | Description |
+|-------|------|-------------|
+| `personId` | `String` | Reference to `Person.id` |
+| `amount` | `double` | Allocated share in EUR |
 
-### `class ManualSettlement`
-Eine manuell erfasste Ausgleichsbuchung (z. B. Bargeldübergabe zwischen Personen).
+### `ManualSettlement`
 
-| Feld | Typ | Beschreibung |
-|------|-----|--------------|
+A manually recorded settlement, such as a cash payment between travellers.
+
+| Field | Type | Description |
+|-------|------|-------------|
 | `id` | `String` | UUID |
-| `fromPersonId` | `String` | Wer hat bezahlt |
-| `toPersonId` | `String` | Wer hat empfangen |
-| `date` | `DateTime` | Datum der Buchung |
-| `amount` | `double` | Betrag in EUR |
+| `fromPersonId` | `String` | Person who paid |
+| `toPersonId` | `String` | Person who received the payment |
+| `date` | `DateTime` | Settlement date |
+| `amount` | `double` | Amount in EUR |
 
----
+### `Expense`
 
-### `class Expense`
-Eine einzelne Ausgabe einer Reise.
+One expense belonging to a trip.
 
-| Feld | Typ | Beschreibung |
-|------|-----|--------------|
+| Field | Type | Description |
+|-------|------|-------------|
 | `id` | `String` | UUID |
-| `date` | `DateTime` | Datum der Ausgabe |
-| `description` | `String` | Kurzbeschreibung (optional) |
-| `payers` | `List<PayerEntry>` | Wer hat wie viel bezahlt |
-| `currency` | `String` | Originalwährung (z. B. `USD`) |
-| `exchangeRateToEur` | `double` | Kurs: 1 Einheit Währung = X EUR |
-| `category` | `String` | Kategoriename (z. B. `Unterkunft`) |
-| `note` | `String` | Freitext-Notiz |
-| `beneficiaries` | `List<BeneficiaryEntry>` | Wer profitiert (Anteil in EUR) |
-| `isEqualSplit` | `bool` | `true` = gleichmäßig, `false` = manuell |
+| `date` | `DateTime` | Expense date |
+| `description` | `String` | Short description; may be empty |
+| `payers` | `List<PayerEntry>` | Who paid and how much |
+| `currency` | `String` | Original currency, for example `USD` |
+| `exchangeRateToEur` | `double` | EUR value of one unit of the original currency |
+| `category` | `String` | Category name |
+| `note` | `String` | Free-text note |
+| `beneficiaries` | `List<BeneficiaryEntry>` | Beneficiary shares in EUR |
+| `isEqualSplit` | `bool` | `true` for an equal split, `false` for manual amounts |
 
-| Getter | Beschreibung |
-|--------|--------------|
-| `totalOriginal` | Summe aller Zahlerbeträge in Originalwährung |
+| Getter | Description |
+|--------|-------------|
+| `totalOriginal` | Sum of all payer amounts in the original currency |
 | `totalEur` | `totalOriginal × exchangeRateToEur` |
-| `totalBeneficiariesEur` | Summe aller Begünstigten-Anteile in EUR |
+| `totalBeneficiariesEur` | Sum of all beneficiary shares in EUR |
 
-> Kategorien werden als **Text** gespeichert (nicht als ID). Beim Umbenennen oder Löschen einer eigenen Kategorie werden deshalb die betroffenen Ausgaben im `AddEditEventScreen` angepasst (siehe Abschnitt 13).
+Categories are stored as text rather than IDs. Renaming or deleting a custom category updates affected expenses when the trip is saved.
 
----
+### `TravelEvent`
 
-### `class TravelEvent`
-Eine vollständige Reise mit allen zugehörigen Daten.
+A trip and its associated data.
 
-| Feld | Typ | Beschreibung |
-|------|-----|--------------|
+| Field | Type | Description |
+|-------|------|-------------|
 | `id` | `String` | UUID |
-| `name` | `String` | Reisename |
-| `startDate` | `DateTime` | Reisebeginn |
-| `endDate` | `DateTime` | Reiseende |
-| `participants` | `List<Person>` | Teilnehmerliste |
-| `expenses` | `List<Expense>` | Alle Ausgaben |
-| `customCategories` | `List<String>` | Selbst definierte Kategorien dieser Reise |
-| `manualSettlements` | `List<ManualSettlement>` | Ausgleichsbuchungen |
+| `name` | `String` | Trip name |
+| `startDate`, `endDate` | `DateTime` | Trip date range |
+| `participants` | `List<Person>` | Travellers |
+| `expenses` | `List<Expense>` | Expenses |
+| `customCategories` | `List<String>` | Trip-specific categories |
+| `manualSettlements` | `List<ManualSettlement>` | Recorded settlements |
 
-| Konstante / Getter | Beschreibung |
-|--------------------|--------------|
-| `defaultCategories` | `Unterkunft`, `Essen & Trinken`, `Transport`, `Aktivitäten`, `Einkaufen`, `Maut`, `Sonstiges` |
-| `allCategories` | Standard- + eigene Kategorien (ohne Duplikate) |
+`defaultCategories` contains Accommodation, Food & drinks, Transport, Activities, Shopping, Tolls, and Other (stored in German as canonical values). `allCategories` combines these with custom categories without duplicates. Standard category names are translated for display; saved values remain stable.
 
 ---
 
 ## 4. providers/app_provider.dart
 
-**Zweck:** Zentrales State-Management. Hält alle Reisen im Speicher, persistiert Änderungen und löst UI-Rebuilds über `ChangeNotifier` aus. Zusätzlich `WidgetsBindingObserver`: Beim Zurückkehren in die App (`resumed`) wird der Sicherungsordner geprüft.
+**Purpose:** Central state management. Holds trips in memory, persists changes, and notifies the UI through `ChangeNotifier`. It also observes app lifecycle events and rechecks the backup folder when the app resumes.
 
-### `enum EventSortMode`
-`dateAsc`, `dateDesc`, `nameAsc`, `nameDesc` – Sortierung der Reiseliste.
+### `EventSortMode`
 
-### `class AppProvider` *(ChangeNotifier)*
+`dateAsc`, `dateDesc`, `nameAsc`, and `nameDesc` define trip-list sorting.
 
-#### Felder
+### `AppProvider`
 
-| Feld | Typ | Beschreibung |
-|------|-----|--------------|
-| `events` | `List<TravelEvent>` | Alle Reisen (im Arbeitsspeicher) |
-| `exportDirectory` | `String?` | `content://`-URI des Sicherungsordners (SAF) |
-| `exportError` | `String?` | Letzte Fehlermeldung beim Export (für Banner) |
-| `folderProblem` | `bool` | `true`, wenn der Fehler am Ordner liegt (gelöscht, Zugriff verloren) |
-| `needsFolder` | `bool` *(Getter)* | `true`, solange kein Ordner gewählt ist |
-| `loading` | `bool` *(Getter)* | Ladezustand (für Spinner) |
-| `sortMode` | `EventSortMode` | Aktuelle Sortierung, Standard `dateDesc` |
+| Field | Description |
+|-------|-------------|
+| `events` | In-memory list of trips |
+| `exportDirectory` | Selected SAF `content://` folder URI |
+| `exportError` | Most recent export error, used by the home-screen banner |
+| `folderProblem` | Whether the selected folder was deleted or access was lost |
+| `needsFolder` | `true` when no backup folder has been selected |
+| `loading` | Data-loading state |
+| `sortMode` | Current trip sort mode; defaults to `dateDesc` |
+| `themeMode` | Light, dark, or system theme |
+| `appLanguage` | System, German, English, French, or Spanish; defaults to system |
 
-#### Methoden
+### Important methods
 
-| Methode | Beschreibung |
-|---------|--------------|
-| `loadData()` | Lädt Events, Exportordner und Sortierung aus `SharedPreferences`. Verwirft alte Dateipfade (vor dem SAF-Umbau), die nicht mit `content://` beginnen. Prüft danach den Ordner. |
-| `checkExportFolder()` | Ruft `StorageService.ensureFolder()` auf und setzt bzw. löscht `folderProblem` / `exportError`. |
-| `_persist({export})` | **Privat.** Speichert alle Events als JSON-String in `SharedPreferences`. Bei `export=true` und gesetztem Ordner zusätzlich `StorageService.rotateAndSave()`. Bei Fehlern wird ein roter SnackBar über `messengerKey` angezeigt (bei Ordnerproblemen mit Button „Ordner wählen"). |
-| `exportNow()` | Erzwingt einen Export; wirft eine `Exception`, wenn kein Ordner gewählt ist oder der Export fehlschlägt. |
-| `setExportDirectory(dir)` | Setzt und persistiert den Ordner, setzt Fehlerstatus zurück. |
-| `chooseExportFolder()` | Öffnet den Android-Ordnerdialog, speichert die Wahl und exportiert sofort. Gibt `true` bei Erfolg zurück. |
-| `addEvent` / `updateEvent` / `deleteEvent` | Reisen verwalten und persistieren (mit Export). |
-| `addExpense` / `updateExpense` / `deleteExpense` | Ausgaben einer Reise verwalten (mit Export). |
-| `addManualSettlement` / `deleteManualSettlement` | Ausgleichsbuchungen verwalten (mit Export). |
-| `addCategory` / `removeCategory` | Eigene Kategorie hinzufügen/entfernen (**ohne** Export). |
-| `importFromJson(jsonStr)` | Ersetzt **alle** Reisen durch den Inhalt des JSON-Strings (erwartet eine Liste von Reisen). Gibt `true` bei Erfolg zurück; speichert **ohne** Export. |
-| `setSortMode(mode)` | Speichert die Sortierung in `SharedPreferences`. |
-| `sortedEvents` | *(Getter)* Sortierte Kopie von `events` gemäß `sortMode`. |
+| Method | Description |
+|--------|-------------|
+| `loadData()` | Loads trips, folder, sorting, theme, language, and backup preferences from `SharedPreferences`. Discards legacy paths that are not SAF URIs. |
+| `checkExportFolder()` | Calls `StorageService.ensureFolder()` and updates the folder error state. |
+| `_persist({export})` | Stores all trips as JSON in `SharedPreferences`. When automatic export is enabled, also writes to the selected folder. |
+| `exportNow()` | Forces an export; reports an error if no folder is selected or the export fails. |
+| `setExportDirectory(dir)` | Stores the selected folder and clears its previous error state. |
+| `chooseExportFolder()` | Opens the folder picker, saves the selection, and exports immediately when automatic export is enabled. |
+| `addEvent` / `updateEvent` / `deleteEvent` | Manage trips and persist changes. |
+| `addExpense` / `updateExpense` / `deleteExpense` | Manage expenses for a trip and persist changes. |
+| `addManualSettlement` / `deleteManualSettlement` | Manage settlement entries and persist changes. |
+| `addCategory` / `removeCategory` | Manage custom categories without automatically exporting the trip data. |
+| `importFromJson(jsonStr)` | Imports a trip list or a settings document. A trip-list import replaces all existing trips. |
+| `setSortMode(mode)` | Saves the sort mode. |
+| `setThemeMode(mode)` | Saves the theme mode. |
+| `setAppLanguage(language)` | Saves the language preference and notifies `MaterialApp` to rebuild in that language. |
+
+Settings exports use `travelbalance_settings` JSON version 2 and include the app language. Version 1 settings files remain importable; their missing language preference is left unchanged.
 
 ---
 
 ## 5. services/storage_service.dart
 
-**Zweck:** Schreibt die Export-JSON-Datei in einen frei wählbaren Ordner und verwaltet bis zu 5 Backup-Kopien. Verwendet das Android **Storage Access Framework (SAF)** über die Pakete `saf_util` und `saf_stream` – dadurch ist keine Speicherberechtigung im Manifest nötig.
+**Purpose:** Writes the export JSON file into a user-selected folder and manages dated backups. Android folder access uses the **Storage Access Framework (SAF)** through `saf_util` and `saf_stream`, so no broad storage permission is required.
 
-### `class StorageFolderException`
-Wird geworfen, wenn der Ordner ungültig, gelöscht oder nicht mehr zugreifbar ist. `message` kann direkt dem Nutzer angezeigt werden.
+### `StorageFolderException`
 
-### Dateinamen und Backup-Rotation
+Thrown when a folder URI is invalid, the folder was deleted, or access is unavailable. Its `message` can be shown to the user.
 
+### Backup files
+
+```text
+travelbalance_export.json              # Current file, overwritten on export
+travelbalance_export_2026_10_06.json   # Previous version saved as a backup
+travelbalance_export_2026_10_06_1.json # Additional backup created the same day
 ```
-travelbalance_export.json              ← aktuelle Hauptdatei (wird überschrieben)
-travelbalance_export_2026_10_06.json   ← Backup vom Tag (vorheriger Stand)
-travelbalance_export_2026_10_06_1.json ← weiteres Backup am selben Tag
-...                                     ← insgesamt maximal 5 Backups
-```
 
-### Methoden
+The app's `backupCount` preference controls the number retained (1–50; default 5).
 
-| Methode | Beschreibung |
-|---------|--------------|
-| `pickFolder()` | Öffnet den Android-Ordnerdialog mit dauerhaftem Schreibrecht, gibt die `content://`-URI zurück (oder `null` bei Abbruch). |
-| `displayPath(uri)` | Lesbare Darstellung der URI, z. B. `primary:Download/TravelBalance`. |
-| `ensureFolder(uri)` | Prüft URI-Format, dauerhafte Berechtigung und ob der Ordner existiert. Wirft sonst `StorageFolderException`. |
-| `rotateAndSave(dirUri, jsonStr)` | Ablauf: Ordner prüfen → bestehende Hauptdatei als datiertes Backup kopieren → nur die neuesten 5 Backups behalten (ältere löschen) → Hauptdatei mit formatiertem JSON (`formatJson`) überschreiben. Fehler werden ins Log geschrieben und weitergereicht. |
-| `_newBackupName(existing)` | Erzeugt einen freien Namen `…_JJJJ_MM_TT.json`, bei Kollision `…_JJJJ_MM_TT_1.json` usw. |
-| `_sortedBackupUris(dirUri)` | Liefert alle Backup-URIs (erkannt per Regex), sortiert nach Datum und Index, älteste zuerst. |
+### Methods
+
+| Method | Description |
+|--------|-------------|
+| `pickFolder()` | Opens the Android folder picker with persistent write permission and returns a `content://` URI, or `null` if cancelled. |
+| `displayPath(uri)` | Returns a readable representation of the URI. |
+| `ensureFolder(uri)` | Checks the URI, persisted permission, and folder availability; throws `StorageFolderException` when invalid. |
+| `rotateAndSave(dirUri, jsonStr)` | Checks the folder, copies the previous export to a dated backup, removes backups beyond the configured limit, then writes formatted JSON. Errors are logged and rethrown. |
+| `_newBackupName(existing)` | Generates an available dated filename, adding an index when necessary. |
+| `_sortedBackupUris(dirUri)` | Finds backup URIs and sorts them oldest first. |
 
 ---
 
 ## 6. services/currency_service.dart
 
-**Zweck:** Ruft aktuelle Wechselkurse von der kostenlosen [Frankfurter API](https://api.frankfurter.app) ab und cacht sie für die App-Session.
+**Purpose:** Fetches current exchange rates from the free [Frankfurter API](https://api.frankfurter.app) and caches them for the current app session.
 
-### `class CurrencyService`
+### `CurrencyService`
 
-| Konstante | Beschreibung |
-|-----------|--------------|
-| `supportedCurrencies` | 28 Währungen: EUR, USD, GBP, CHF, JPY, CAD, AUD, SEK, NOK, DKK, CZK, PLN, HUF, TRY, RON, BGN, HRK, ISK, MXN, BRL, CNY, KRW, SGD, HKD, THB, INR, IDR, ZAR |
+The supported currency list includes EUR, USD, GBP, CHF, JPY, CAD, AUD, SEK, NOK, DKK, CZK, PLN, HUF, TRY, RON, BGN, HRK, ISK, MXN, BRL, CNY, KRW, SGD, HKD, THB, INR, IDR, and ZAR.
 
-| Methode | Beschreibung |
-|---------|--------------|
-| `getRateToEur(currency)` | Gibt zurück, wie viele EUR 1 Einheit der Währung wert ist. `EUR → 1.0`. Cache-first (Session). API-Timeout: 10 Sekunden. Bei Fehler: letzter gecachter Wert oder `1.0`. |
-| `clearCache()` | Leert den Session-Cache. |
+| Method | Description |
+|--------|-------------|
+| `getRateToEur(currency)` | Returns the EUR value of one unit of the requested currency. EUR is always `1.0`. Uses the session cache first; the API timeout is 10 seconds. |
+| `clearCache()` | Clears the session cache. |
 
-**API-Endpunkt:**
-```
+API request:
+
+```text
 GET https://api.frankfurter.app/latest?from={CURRENCY}&to=EUR
 ```
 
-> ℹ️ Es wird immer der **aktuelle** Kurs abgerufen, nicht der Kurs des Ausgabedatums. Schlägt der Abruf fehl (z. B. offline), liefert die Methode `1.0`. Der Kurs lässt sich im Ausgabeformular deshalb auch von Hand korrigieren.
+The service requests the current rate, not the rate for the expense date. The rate can be edited in the expense form.
 
 ---
 
 ## 7. services/pdf_export_service.dart
 
-**Zweck:** Erzeugt einen PDF-Bericht einer Reise und öffnet das Teilen-Menü des Betriebssystems.
+**Purpose:** Generates a localized PDF trip report and opens the platform share sheet.
 
-### `class PdfExportService`
+### `PdfExportService`
 
-| Methode | Beschreibung |
-|---------|--------------|
-| `shareEventPdf(ev, {from, to})` | Baut die PDF und teilt sie über `Printing.sharePdf`. Dateiname: `TravelBalance_<Reisename>.pdf` (Sonderzeichen → `_`). |
-| `buildPdf(ev, {from, to})` | Erstellt die PDF mit drei Abschnitten (siehe unten). |
+| Method | Description |
+|--------|-------------|
+| `shareEventPdf(ev, {from, to, locale})` | Builds the PDF and shares it through `Printing.sharePdf`. The active app locale is passed to the service. |
+| `buildPdf(ev, {from, to, locale})` | Builds the report with balances, statistics, and expenses. |
 
-**Schrift:** Versucht, Roboto über `PdfGoogleFonts` zu laden (benötigt Internet, damit das `€`-Zeichen dargestellt wird). Schlägt das fehl, wird die Standardschrift verwendet und `€` durch `EUR` ersetzt.
+The service loads the matching JSON localization file and formats dates and amounts using that locale. It attempts to load Roboto through `PdfGoogleFonts` to ensure the euro symbol renders. If loading fails, the standard PDF font is used and `€` is written as `EUR`.
 
-**Inhalt:**
+| Page | Format | Contents |
+|------|--------|----------|
+| Balances | A4 portrait | Balance by person, suggested settlement payments, recorded settlement entries |
+| Statistics | A4 portrait | Date range, total expenses, paid and allocated amounts per person, expenses by category; uses the statistics-tab date range |
+| Expenses | A4 landscape | Date, category, description/note, payer, beneficiaries, EUR amount, original amount, and total |
 
-| Seite | Format | Inhalt |
-|-------|--------|--------|
-| Salden | A4 hoch | Kontostand je Person, empfohlene Ausgleichszahlungen, erfasste Ausgleichsbuchungen |
-| Statistik | A4 hoch | Zeitraum, Gesamtausgaben, bezahlt je Person, Anteil je Person, Ausgaben nach Kategorie – **verwendet den Zeitraumfilter** aus dem Statistik-Tab |
-| Ausgaben | A4 quer | Tabelle aller Ausgaben (Datum, Kategorie, Beschreibung/Notiz, Zahler, Für, Betrag in EUR, Originalbetrag) mit Summe |
-
-Jede Seite hat eine Fußzeile mit Erstellungsdatum und Seitenzahl.
+Each page includes a localized footer with the creation date and page number.
 
 ---
 
 ## 8. services/log.dart
 
-**Zweck:** Debug-Logging in den **app-eigenen Ordner** (keine Berechtigung nötig).
+**Purpose:** Writes optional diagnostic logs to the app's private directory.
 
-### `class LogService`
+Log file: `<app directory>/logs/travelbalance.log`. At 5 MB, the current file is renamed to `travelbalance.log.1`; an existing `.1` is replaced, so log storage is capped at approximately 10 MB.
 
-Logdatei: `<App-Ordner>/logs/travelbalance.log`. Ab **5 MB** wird die Datei zu `travelbalance.log.1` umbenannt (eine vorhandene `.1` wird überschrieben) – es entstehen also maximal ca. 10 MB Logdaten.
+| Method | Description |
+|--------|-------------|
+| `log(message)` | Appends a timestamped line and also sends it to `debugPrint`. File-write errors are caught. |
+| `logFiles()` | Returns existing, non-empty log files, newest first. |
+| `share()` | Opens the share sheet for the log files; returns `false` when there are none. |
 
-| Methode | Beschreibung |
-|---------|--------------|
-| `log(message)` | Schreibt eine Zeile mit Zeitstempel (anhängend) und gibt sie zusätzlich per `debugPrint` aus. Fehler beim Schreiben werden abgefangen. |
-| `logFiles()` | Liste der vorhandenen, nicht leeren Logdateien (aktuelle zuerst). |
-| `share()` | Öffnet das Teilen-Menü mit den Logdateien. Gibt `false` zurück, wenn es noch keine Logs gibt. |
+Logging is disabled by default and can be enabled in Settings.
 
 ---
 
 ## 9. services/formatjson.dart
 
-**Zweck:** Hilfsfunktion für lesbare JSON-Ausgabe.
+**Purpose:** Makes JSON output readable.
 
-### `formatJson(jsonStr)` → `String`
-- Parst den JSON-String und gibt ihn mit `JsonEncoder.withIndent('  ')` (2 Leerzeichen) formatiert zurück
-- Bei ungültigem JSON: Originalstring wird unverändert zurückgegeben
+`formatJson(jsonStr)` parses the input and returns it indented with two spaces. If the input is invalid JSON, the original string is returned unchanged.
 
 ---
 
 ## 10. utils/calculations.dart
 
-**Zweck:** Saldoberechnung, Ausgleichszahlungen und deutsche Zahlenformatierung.
+**Purpose:** Calculates balances and suggested settlements, and formats amounts for the active locale.
 
-### Zahlenformatierung
+### Number formatting
 
-| Funktion | Beispiel | Beschreibung |
-|----------|----------|--------------|
-| `fmtEur(double)` | `1.234,56 €` | EUR-Betrag im deutschen Format |
-| `fmtAmt(double, currency)` | `1.234,56 USD` | Betrag mit beliebiger Währung; bei `EUR` wird `fmtEur` verwendet |
+| Function | Example | Description |
+|----------|---------|-------------|
+| `fmtEur(double, locale)` | Locale-dependent amount followed by `€` | Formats a euro amount with two decimal places. |
+| `fmtAmt(double, currency, locale)` | Locale-dependent amount followed by currency | Formats an amount in its original currency; EUR uses `fmtEur`. |
 
-Verwendet `NumberFormat('#,##0.00', 'de_DE')` aus dem Paket `intl`.
+### `PersonBalance`
 
-### `class PersonBalance`
+Contains `personId`, `personName`, `paid`, and `owed`. `net` is `paid − owed`: a positive value means the person should receive money; a negative value means they owe money.
 
-| Feld | Beschreibung |
-|------|--------------|
-| `personId`, `personName` | Person |
-| `paid` | Summe aller tatsächlich geleisteten Zahlungen (EUR) |
-| `owed` | Summe aller konsumierten Anteile (EUR) |
-| `net` | `paid − owed`: positiv = bekommt Geld zurück, negativ = schuldet |
+### `Settlement`
 
-### `class Settlement`
-Empfohlene Ausgleichszahlung: `fromPersonId/Name` (zahlt), `toPersonId/Name` (empfängt), `amount` (EUR, auf 2 Nachkommastellen gerundet).
+One suggested payment: `fromPersonId/Name` is the payer, `toPersonId/Name` is the recipient, and `amount` is rounded to two decimal places in EUR.
 
-### `calculateBalances(event, {from, to})` → `List<PersonBalance>`
-Berechnet den Saldo jeder Person, optional gefiltert nach Zeitraum.
+### `calculateBalances(event, {from, to})`
 
-1. Alle Teilnehmer mit `paid = 0`, `owed = 0` initialisieren
-2. Für jede Ausgabe im Zeitraum:
-   - Zahler: `paid += payer.amount × exchangeRateToEur`
-   - Begünstigte: `owed += beneficiary.amount`
-3. Für jede Ausgleichsbuchung im Zeitraum:
-   - `fromPerson.paid += amount` (Zahler verbessert seinen Saldo)
-   - `toPerson.owed += amount` (Empfänger verringert sein Guthaben)
+Calculates a balance per participant, optionally restricted to a date range:
 
-### `calculateSettlements(balances)` → `List<Settlement>`
-Greedy-Algorithmus, der die Zahl der Überweisungen klein hält:
+1. Initialize each participant with `paid = 0` and `owed = 0`.
+2. For each expense in range, add `payer.amount × exchangeRateToEur` to the payer's `paid` value and each beneficiary share to `owed`.
+3. For each settlement entry in range, add its amount to the payer's `paid` and the recipient's `owed`.
 
-1. Gläubiger (`net > 0,005`) und Schuldner (`net < −0,005`) getrennt nach Betrag absteigend sortieren
-2. Größter Schuldner zahlt an größten Gläubiger (Betrag = Minimum beider Restbeträge)
-3. Restbeträge anpassen, ausgeglichene Personen überspringen
-4. Wiederholen, bis alles ausgeglichen ist
+### `calculateSettlements(balances)`
+
+Uses a greedy algorithm to reduce the number of transfers:
+
+1. Sort creditors (`net > 0.005`) and debtors (`net < −0.005`) by amount, largest first.
+2. Match the largest debtor with the largest creditor for the smaller of their remaining amounts.
+3. Update remaining amounts and skip people who are settled.
+4. Repeat until all balances are settled.
 
 ---
 
@@ -378,307 +387,252 @@ Greedy-Algorithmus, der die Zahl der Überweisungen klein hält:
 ```dart
 final messengerKey = GlobalKey<ScaffoldMessengerState>();
 ```
-Globaler Schlüssel für den `ScaffoldMessenger`. Damit kann der `AppProvider` SnackBars anzeigen (z. B. bei Export-Fehlern), ohne einen `BuildContext` zu besitzen. Wird in `MaterialApp.scaffoldMessengerKey` eingehängt.
+
+Global key used by `MaterialApp.scaffoldMessengerKey`. It allows `AppProvider` to show SnackBars (for example, export errors) without receiving a `BuildContext`.
 
 ---
 
 ## 12. screens/home_screen.dart
 
-**Zweck:** Startseite. Zeigt alle Reisen als Liste.
+**Purpose:** Displays the trip list.
 
-### `class HomeScreen` *(StatelessWidget)*
-- Liest `AppProvider` via `context.watch` und sortiert einmal pro Build (`prov.sortedEvents`)
-- **AppBar:** Sortier-Menü (Datum auf-/absteigend, Name A–Z / Z–A) und „+"-Button für eine neue Reise
-- **Warnbanner (`MaterialBanner`):** erscheint bei `exportError` oder wenn noch kein Ordner gewählt ist. Button „Ordner wählen" bzw. „Erneut versuchen"
-- Während `prov.loading`: `CircularProgressIndicator`
-- Leerer Zustand: `_EmptyState` mit Hinweis und Button
-- Gefüllter Zustand: `ListView` mit `_EventCard` pro Reise
-- **FAB:** neue Reise · **Drawer:** `AppDrawer`
+### `HomeScreen`
 
-### `class _EventCard`
+- Reads `AppProvider` and displays trips in the selected sort order.
+- The app bar provides sort options (date ascending/descending and name A–Z/Z–A) and a button to create a trip.
+- A `MaterialBanner` appears when export fails or no backup folder is selected.
+- Shows a progress indicator while data is loading, an empty state when there are no trips, or a list of trip cards.
+- Includes the app drawer and a floating action button to create a trip.
 
-| Anzeige | Beschreibung |
-|---------|--------------|
-| Name | Fett, groß |
-| Zeitraum | `dd.MM.yyyy – dd.MM.yyyy` |
-| Chips | Anzahl Personen, Anzahl Ausgaben (`_Chip`) |
-| Gesamtbetrag | Summe aller `expense.totalEur`, mit `fmtEur` formatiert |
-| 3-Punkte-Menü | `EventMenuButton` (Bearbeiten / Löschen) |
+### `_EventCard`
+
+Displays the trip name, localized date range, participant and expense counts, and the total amount in EUR. The three-dot menu provides edit and delete actions.
 
 ---
 
 ## 13. screens/add_edit_event_screen.dart
 
-**Zweck:** Formular zum Anlegen und Bearbeiten einer Reise.
+**Purpose:** Creates and edits trips.
 
-### `class AddEditEventScreen` *(StatefulWidget)*
-**Parameter:** `eventId` (optional) – wenn gesetzt: Bearbeitungsmodus.
+`eventId` is optional; when present, the screen is in edit mode.
 
-### Arbeitskopien
-Im Bearbeitungsmodus arbeitet der Screen mit **Kopien** der Personen (gleiche IDs) und Kategorien (`_CatEntry`: `original` = gespeicherter Name, `name` = aktueller Name). Erst beim Speichern werden die Änderungen in die Reise übernommen – **Abbrechen verändert nichts**.
+### Working copies
 
-### Funktionen
+The edit screen works with copies of participants (keeping their IDs) and custom categories. Changes are applied only after saving, so cancelling does not modify the stored trip.
 
-| Funktion | Beschreibung |
-|----------|--------------|
-| `initState()` | Befüllt Felder und zählt, wie oft Personen (`_personUsage`) und Kategorien (`_categoryUsage`) in Ausgaben und Ausgleichsbuchungen vorkommen |
-| `_pickStartDate()` / `_pickEndDate()` | DatePicker; Ende wird nachgezogen, wenn es vor dem Beginn läge |
-| `_askName(...)` | Allgemeiner Namensdialog (`_NameDialog`) mit Inline-Validierung |
-| `_addParticipant()` / `_renameParticipant()` | Person hinzufügen / umbenennen (Name eindeutig, ohne Beachtung der Groß-/Kleinschreibung; die `id` bleibt erhalten) |
-| `_removeParticipant()` | Entfernt eine Person nur, wenn sie in **keinem** Eintrag vorkommt; sonst Hinweisdialog |
-| `_addCategory()` / `_renameCategory()` | Eigene Kategorie hinzufügen / umbenennen (keine Duplikate, keine Standardkategorie) |
-| `_removeCategory()` | Löscht eine Kategorie; bei Verwendung Rückfrage – betroffene Ausgaben werden beim Speichern auf **„Sonstiges"** gesetzt |
-| `_save()` | Validiert Formular (mind. 1 Person). Im Bearbeitungsmodus: Personen übernehmen, Kategorie-Umbenennungen und -Löschungen **in einem Rutsch** auf alle Ausgaben anwenden (damit Tausch und Kettenumbenennungen korrekt sind), dann `prov.updateEvent()`. Sonst `prov.addEvent()`. |
+### Main behaviour
+
+| Method or action | Description |
+|------------------|-------------|
+| `initState()` | Loads the trip and counts participant/category references in expenses and settlement entries. |
+| `_pickStartDate()` / `_pickEndDate()` | Opens the localized date picker. The end date is moved forward if it would otherwise be before the start date. |
+| `_askName(...)` | Opens a shared name dialog with inline validation. |
+| Add/rename participant | Names must be unique, ignoring case. Renaming preserves the participant ID. |
+| Remove participant | Allowed only when the person is not referenced by an expense or settlement entry; otherwise a warning is shown. |
+| Add/rename custom category | Names must be unique and cannot duplicate a standard category. |
+| Remove custom category | If used, asks for confirmation. Affected expenses are assigned to the standard “Other” category when the trip is saved. |
+| `_save()` | Validates that at least one participant exists. Applies participant and category changes and persists the trip. Category renames/deletions are applied in one pass so swaps and chained renames work correctly. |
+
+Standard category labels are translated for display, while stored category values remain unchanged.
 
 ---
 
 ## 14. screens/add_edit_expense_screen.dart
 
-**Zweck:** Formular zum Anlegen und Bearbeiten einer Ausgabe. Komplexester Screen der App.
+**Purpose:** Creates and edits an expense. `eventId` is required; `expenseId` is optional and enables edit mode.
 
-### `class AddEditExpenseScreen` *(StatefulWidget)*
-**Parameter:** `eventId` (Pflicht), `expenseId` (optional, Bearbeitungsmodus)
+### Form fields
 
-### Formularfelder
-Datum · Beschreibung (optional) · Währung + Kurs · Kategorie · Notiz (optional) · **Wer hat bezahlt?** · **Für wen wurde bezahlt?**
+Date · optional description · currency and exchange rate · category · optional note · payers · beneficiaries
 
-### Hilfsmethoden
+### Main helpers
 
-| Methode | Beschreibung |
-|---------|--------------|
-| `_init()` | Lädt Teilnehmer und Kategorien; im Bearbeitungsmodus werden alle Felder befüllt. Manuelle Begünstigten-Beträge werden dabei von EUR zurück in die Originalwährung gerechnet (`ben.amount / exchangeRateToEur`). |
-| `_toInput(double)` / `_parseInput(String)` | Umwandlung `1234.56` ↔ `"1234,56"` (Komma als Dezimaltrennzeichen) |
-| `_fetchRate()` | Holt den Kurs über `CurrencyService` und trägt ihn in das Kursfeld ein; wird bei Währungswechsel und über den Refresh-Button aufgerufen |
-| `_buildPayers()` | Erstellt `List<PayerEntry>` aus den aktivierten Zahlern |
-| `_buildBeneficiaries()` | **Gleichmäßig:** `Gesamtbetrag in EUR ÷ Anzahl abgehakter Personen`. **Manuell:** Eingabefeld (Originalwährung) × Kurs |
-| `_save()` | Validiert (mind. 1 Zahler, Gesamtbetrag > 0, mind. 1 Begünstigter) und ruft `prov.addExpense()` bzw. `prov.updateExpense()` auf |
+| Method | Description |
+|--------|-------------|
+| `_init()` | Loads participants and categories; fills the form when editing. Manual beneficiary values are converted from EUR back to the original currency. |
+| `_toInput(double)` / `_parseInput(String)` | Converts numeric values to/from the form's comma-or-period decimal input. |
+| `_fetchRate()` | Fetches a rate with `CurrencyService` when the currency changes or the refresh button is tapped. |
+| `_buildPayers()` | Creates payer entries for enabled participants. |
+| `_buildBeneficiaries()` | Equal split: divides the total EUR amount by selected beneficiaries. Manual split: multiplies each original-currency input by the exchange rate. |
+| `_save()` | Requires at least one payer, a total greater than zero, and at least one beneficiary, then creates or updates the expense. |
 
-### Getter
+### Amount calculations
 
-| Getter | Beschreibung |
-|--------|--------------|
-| `_rate` | Aktueller Wechselkurs aus dem Kursfeld |
-| `_totalPayersOriginal` / `_totalPayersEur` | Summe der Zahlerbeträge in Originalwährung bzw. EUR |
-| `_totalBenOriginal` | Summe der manuell eingegebenen Beträge (Originalwährung) |
-| `_totalBenEur` | Gleichmäßig: `_totalPayersEur` (wenn mind. 1 Person abgehakt); manuell: `_totalBenOriginal × _rate` |
-| `_benDiff` / `_benDiffOriginal` | `bezahlt − aufgeteilt` in EUR bzw. Originalwährung |
+`_totalPayersOriginal` and `_totalPayersEur` hold payer totals in the original currency and EUR. `_totalBenOriginal` is the manually entered beneficiary total. `_totalBenEur` is the allocated EUR total. `_benDiff` and `_benDiffOriginal` show the amount paid minus the amount allocated.
 
-### Hilfs-Widgets
+### Helper widgets
 
-| Widget | Beschreibung |
-|--------|--------------|
-| `_SectionCard` | Container mit farbigem Header-Icon und Trennlinie |
-| `_PayerRow` | Checkbox + Name + Betragsfeld (Originalwährung) + EUR-Umrechnung |
-| `_SplitToggle` / `_ToggleBtn` | Umschalter „Gleich aufteilen" / „Manuell" |
-| `_BeneficiaryEqualRow` | Checkbox + Name + berechneter Anteil (Original + EUR) |
-| `_BeneficiaryManualRow` | Checkbox + Name + Eingabefeld in **Originalwährung** |
-| `_DiffRow` | Zeigt **Gesamt / Aufgeteilt / Differenz** (Original und EUR) mit Farbcodierung: grün = aufgegangen, orange = noch nicht zugewiesen, rot = zu viel zugewiesen |
-| `_InfoRow` | Eine Zeile Beschriftung + Wert |
+`_SectionCard` groups form sections. `_PayerRow` contains a payer checkbox and amount. `_SplitToggle` switches between equal and manual allocation. `_BeneficiaryEqualRow` shows a calculated share; `_BeneficiaryManualRow` accepts an amount. `_DiffRow` shows total, allocated amount, and difference with status colours. `_InfoRow` renders a label/value pair.
 
 ---
 
 ## 15. screens/event_detail_screen.dart
 
-**Zweck:** Detailansicht einer Reise mit drei Tabs.
+**Purpose:** Shows a trip's expenses, statistics, and balances.
 
-### `class EventDetailScreen` *(StatefulWidget)*
-**Parameter:** `eventId`
+### `EventDetailScreen`
 
-- `TabController` mit 3 Tabs: **Ausgaben**, **Statistik**, **Salden**
-- **AppBar-Aktionen:** *Als PDF teilen* (nutzt den Zeitraumfilter des Statistik-Tabs) und *Bearbeiten*
-- Der gewählte Statistik-Zeitraum (`_statFrom` / `_statTo`) liegt in diesem Widget, damit Tab und PDF-Export denselben Filter verwenden
-- Der FAB „Neue Ausgabe" wird nur im Tab „Ausgaben" angezeigt
-- Wurde die Reise gelöscht, erscheint „Reise nicht gefunden"
+- Uses a three-tab `TabController`: **Expenses**, **Statistics**, and **Balances**.
+- App-bar actions share a PDF using the statistics date range or open the trip editor.
+- The “New expense” floating button is shown only on the Expenses tab.
+- Displays a not-found state if the trip has been deleted.
 
----
+### Expenses tab
 
-### Tab 1: `_ExpensesTab`
-Liste aller Ausgaben, absteigend nach Datum sortiert. Ein Tipp auf eine Karte öffnet die Ausgabe zum **Bearbeiten**.
+Lists expenses newest first. Tapping a card opens the expense editor. Each card displays the localized category, date, EUR total, original-currency amount when applicable, description, payers, and note. The menu can delete the expense after confirmation.
 
-**`_ExpenseCard`:** Kategorie-Badge, Datum, EUR-Betrag (plus Originalbetrag bei Fremdwährung), Beschreibung, Zahler-Namen, Notiz. Popup-Menü mit „Löschen" (nach Bestätigung).
+Standard category badges use fixed colours; custom categories use the fallback colour.
 
-**`_CategoryBadge`:** Farbiger Chip je Kategorie (feste Farben für Standardkategorien, Teal für eigene).
+### Statistics tab
 
----
+The default range spans the first through last expense (or the trip dates when there are no expenses). Date pickers are limited to that range, and Reset clears the filter.
 
-### Tab 2: `_StatisticsTab` *(StatefulWidget)*
+Calculates filtered expenses, amounts paid per person, beneficiary shares per person, category totals, and the grand total. Sections show the range, total and expense count, amounts paid by person, expense shares by person, and totals by category.
 
-**Standardzeitraum:** Datum der **ersten bis letzten vorhandenen Ausgabe** (ohne Ausgaben: Reisezeitraum). Die DatePicker sind auf diesen Bereich begrenzt; der Reset-Button setzt den Filter zurück.
+`_StatRow` displays a label, progress bar, and amount.
 
-| Berechnung | Beschreibung |
-|------------|--------------|
-| Gefilterte Ausgaben | Alle Ausgaben im gewählten Zeitraum (tagesgenau) |
-| `personPaid` | Tatsächliche Zahlungen je Person in EUR |
-| `personOwed` | Summe der Begünstigten-Anteile je Person (was wurde „verbraucht") |
-| `catTotals` | Summe je Kategorie, absteigend sortiert |
+### Balances tab
 
-**Angezeigte Abschnitte:** Zeitraumfilter · Gesamtausgaben (Summe + Anzahl) · Bezahlt je Person · Ausgaben je Person (Anteil) · Ausgaben nach Kategorie.
+Balances include all expenses, regardless of the Statistics tab's selected range.
 
-**`_StatRow`:** Name + `LinearProgressIndicator` + Betrag.
+`_showSettlementDialog()` records a payment between participants. It includes a localized date picker, payer and recipient dropdowns, and an EUR amount. If the same person is selected for both sides, the two selections are swapped. The amount must be greater than zero.
 
----
+The tab displays:
 
-### Tab 3: `_BalancesTab` *(StatefulWidget)*
-Die Salden berücksichtigen **alle** Ausgaben (der Statistik-Zeitraum gilt hier nicht).
-
-#### `_showSettlementDialog()`
-Dialog zur Erfassung einer Ausgleichsbuchung:
-- Datumswähler
-- Dropdown „Von (Zahler)" und „An (Empfänger)" – wählt man dieselbe Person in beiden, werden die Felder **getauscht** statt blockiert
-- Betrag in EUR (Komma oder Punkt)
-- Validierung: Betrag > 0, Von ≠ An
-- Speichert über `prov.addManualSettlement()`
-
-#### Angezeigte Abschnitte
-1. **Kontostand je Person** (`_BalanceCard`) – `paid`, `owed`, `net` in Grün (bekommt zurück) / Rot (schuldet)
-2. **Empfohlene Ausgleichszahlungen** (`_SettlementCard`) – aus `calculateSettlements()`; grüner Haken, wenn alles ausgeglichen ist
-3. **Ausgleichsbuchungen** – Liste der erfassten Buchungen mit Datum, Von → An, Betrag und Löschen-Button
+1. Each person's balance (`paid`, `owed`, and `net`).
+2. Suggested settlement payments from `calculateSettlements()`, or a confirmation when everyone is settled.
+3. Recorded settlement entries with date, participants, amount, and a delete action.
 
 ---
 
 ## 16. screens/settings_screen.dart
 
-**Zweck:** Einstellungen für Sicherungsordner, Export/Import und Diagnose.
+**Purpose:** Configures storage, export/import, appearance, language, and diagnostics.
 
-### `class SettingsScreen` *(StatelessWidget)*
+| Section | Contents |
+|---------|----------|
+| Storage location | Displays the selected folder and any access warning; opens the folder picker. |
+| Export and import | Exports trips/settings or imports a JSON trip list/settings file. Importing a trip list replaces all trips. |
+| Automatic export | Enables writes after changes, configures the number of retained backups, and optionally exports settings separately. |
+| Appearance | Selects light, dark, or system theme. |
+| Language | Selects system language (the default), German, English, French, or Spanish. |
+| Diagnostics | Enables log files and shares existing logs. |
+| About | Displays the app name and version. |
 
-| Abschnitt | Inhalt |
-|-----------|--------|
-| **Speicherort** | Zeigt den gewählten Ordner (`prettyFolder`, z. B. „Interner Speicher/Download/TravelBalance") und ggf. die Ordner-Warnung. Button „Speicherort wählen" → `prov.chooseExportFolder()` |
-| **Export & Import** | **„Jetzt exportieren"** → `prov.exportNow()` mit Erfolgs-/Fehlermeldung. **„JSON importieren"** → `FilePicker.pickFiles` (nur `.json`), liest die Datei und ruft `prov.importFromJson()` auf (⚠️ ersetzt alle Reisen) |
-| **Diagnose** | **„Log teilen"** → `LogService.share()`; Hinweis, wenn noch keine Logs existieren |
-| **Info** | App-Name, Version, Slogan |
-
-`prettyFolder(uri)` wandelt eine `content://`-URI in eine lesbare Pfadangabe um.
+`prettyFolder(uri)` converts an Android `content://` URI to a readable folder name.
 
 ---
 
 ## 17. widgets/app_drawer.dart
 
-**Zweck:** Seitenmenü mit Reiseliste und Einstellungen-Link am unteren Rand.
+**Purpose:** Provides trip navigation and a link to Settings.
 
-### `class AppDrawer` *(StatelessWidget)*
-Verwendet `context.watch<AppProvider>()` und zeigt die Reisen in der gewählten Sortierung (`prov.sortedEvents`).
+### `AppDrawer`
 
-```
-DrawerHeader
-│  Icon + "TravelBalance" + "Reisekosten teilen"
-│
-Expanded (scrollbar)
-│  "Meine Reisen" (Tipp → zurück zur Startseite)   [+ Neue Reise]
-│  ─────────────────────────────────────────────
-│  • Reise 1  (Avatar, Name, "x Personen · y Ausgaben", 3-Punkte-Menü)
-│  • Reise 2
-│  ...
-│
-─────────────────────────────────────────────────
-Einstellungen (ListTile)
-Version-Info
+Uses the current trip sort order and shows:
+
+```text
+Drawer header
+  App icon, TravelBalance, localized tagline
+
+Scrollable trip list
+  My trips heading and add button
+  Trip name, people count, expense count, trip menu
+
+Bottom area
+  Settings
+  App version
 ```
 
-#### Navigation bei Reise-Tipp
-```dart
-Navigator.pop(context);                              // Drawer schließen
-Navigator.of(context).popUntil((r) => r.isFirst);   // Zurück zur Startseite
-Navigator.push(context, EventDetailScreen(...));     // Reise öffnen
-```
+Tapping a trip closes the drawer, returns to the home route, and opens that trip's detail screen.
 
 ---
 
 ## 18. widgets/event_menu_button.dart
 
-**Zweck:** Wiederverwendbares 3-Punkte-Menü (Bearbeiten / Löschen) für eine Reise. Wird auf der Startseite und im Seitenmenü verwendet.
+**Purpose:** Reusable three-dot trip menu used on the home screen and in the drawer.
 
-### `class EventMenuButton` *(StatelessWidget)*
+### `EventMenuButton`
 
-| Parameter | Beschreibung |
-|-----------|--------------|
-| `event` | Die betroffene `TravelEvent` |
-| `closeDrawerOnEdit` | `true` im Drawer: Der Drawer wird vor dem Öffnen des Bearbeiten-Screens geschlossen |
-| `iconSize` | Optionale Icon-Größe |
+| Parameter | Description |
+|-----------|-------------|
+| `event` | The trip to act on |
+| `closeDrawerOnEdit` | Closes the drawer before opening the editor |
+| `iconSize` | Optional icon size |
 
-- **Bearbeiten** → `AddEditEventScreen(eventId: …)`
-- **Löschen** → Bestätigungsdialog, dann `prov.deleteEvent()` (löst einen Export aus)
+**Edit** opens `AddEditEventScreen`. **Delete** asks for confirmation, then calls `prov.deleteEvent()` and persists the change.
 
 ---
 
-## 19. Datenfluss & Architektur
+## 19. Data flow and architecture
 
-```
-┌─────────────────────────────────────────────────────┐
-│                   UI (Screens/Widgets)              │
-│  HomeScreen  │  EventDetailScreen  │  AddEdit...    │
-└──────┬───────┴──────────┬──────────┴───────┬────────┘
-       │ context.watch    │                  │ context.read
-       ▼                  ▼                  ▼
-┌──────────────────────────────────────────────────────┐
-│                    AppProvider                       │
-│  List<TravelEvent> events                            │
-│  addEvent / updateEvent / deleteEvent                │
-│  addExpense / updateExpense / deleteExpense          │
-│  addManualSettlement / deleteManualSettlement        │
-└──────────┬───────────────────────────────────────────┘
-           │ _persist()
-    ┌──────┴──────────────────────┐
-    │                             │
-    ▼                             ▼
-SharedPreferences          StorageService
-(schnell, intern)          (JSON-Datei im SAF-Ordner
-                            + max. 5 Backups)
+```text
+UI (screens and widgets)
+        │ context.watch / context.read
+        ▼
+AppProvider
+  trips and preferences
+  create/update/delete trips, expenses, and settlements
+        │ _persist()
+        ├───────────────► SharedPreferences (local app data)
+        └───────────────► StorageService (optional JSON export + backups)
 ```
 
-### Wann wird exportiert?
+### Export behaviour
 
-| Aktion | Export |
-|--------|:------:|
-| Reise anlegen / ändern / löschen | ✅ |
-| Ausgabe anlegen / ändern / löschen | ✅ |
-| Ausgleichsbuchung anlegen / löschen | ✅ |
-| „Jetzt exportieren" / Ordner wählen | ✅ |
-| JSON importieren | ❌ (nur interne Speicherung) |
-| Sortierung ändern | ❌ |
+| Action | Automatic export |
+|--------|:----------------:|
+| Create, edit, or delete a trip | Yes |
+| Create, edit, or delete an expense | Yes |
+| Add or delete a settlement entry | Yes |
+| Export now or choose a folder | Yes |
+| Import JSON | No; saves internally only |
+| Change sorting or preferences | No trip-data export |
 
-### Währungsfluss
-```
-Nutzer wählt Währung
-       │
-       ▼
+When enabled, settings can also be exported as a separate JSON file.
+
+### Currency flow
+
+```text
+Choose currency
+      │
+      ▼
 CurrencyService.getRateToEur()
-       │  GET api.frankfurter.app
-       ▼
-Kurs im Formular (manuell änderbar)
-       │
-       ▼
-exchangeRateToEur wird in der Expense gespeichert
-       │
-       ▼
-calculations.dart: amount × exchangeRateToEur = EUR-Betrag
+      │ current exchange rate
+      ▼
+Editable rate in the expense form
+      │
+      ▼
+Expense.exchangeRateToEur
+      │
+      ▼
+amount × rate = EUR amount
 ```
 
-### Saldoberechnung
-```
+### Balance flow
+
+```text
 calculateBalances(event)
-  ├── Für jede Expense:   payer.paid += amount × rate
-  │                        ben.owed  += ben.amount
-  └── Für jede ManualSettlement:
-                           from.paid += ms.amount
-                           to.owed   += ms.amount
+  ├─ expenses: payer.paid += amount × rate
+  │             beneficiary.owed += beneficiary.amount
+  └─ settlements: payer.paid += settlement.amount
+                   recipient.owed += settlement.amount
 
 calculateSettlements(balances)
-  └── Greedy-Algorithmus minimiert die Überweisungsanzahl
+  └─ greedy matching reduces the number of transfers
 ```
 
 ---
 
-## 20. Dateiformat des JSON-Exports
+## 20. JSON export format
 
-Die Datei enthält eine **Liste aller Reisen**. Dieselbe Struktur erwartet der Import.
+The main export is a **list of trips**, which is also the structure expected by the trip importer.
 
 ```json
 [
   {
     "id": "…uuid…",
-    "name": "Italien 2026",
+    "name": "Italy 2026",
     "startDate": "2026-08-01T00:00:00.000",
     "endDate": "2026-08-14T00:00:00.000",
     "participants": [
@@ -690,7 +644,7 @@ Die Datei enthält eine **Liste aller Reisen**. Dieselbe Struktur erwartet der I
         "id": "…uuid…",
         "date": "2026-08-02T00:00:00.000",
         "description": "Hotel",
-        "payers": [ { "personId": "…Anna…", "amount": 300.0 } ],
+        "payers": [{ "personId": "…Anna…", "amount": 300.0 }],
         "currency": "EUR",
         "exchangeRateToEur": 1.0,
         "category": "Unterkunft",
@@ -716,57 +670,58 @@ Die Datei enthält eine **Liste aller Reisen**. Dieselbe Struktur erwartet der I
 ]
 ```
 
-| Hinweis | Erklärung |
-|---------|-----------|
-| `payers[].amount` | in **Originalwährung** |
-| `beneficiaries[].amount` | in **EUR** |
-| `manualSettlements[].amount` | in **EUR** |
-| `customCategories`, `manualSettlements` | optional – fehlen sie, werden leere Listen angenommen |
+| Value | Unit |
+|-------|------|
+| `payers[].amount` | Original currency |
+| `beneficiaries[].amount` | EUR |
+| `manualSettlements[].amount` | EUR |
+| `customCategories`, `manualSettlements` | Optional; missing fields are read as empty lists |
+
+Settings are exported separately as a `travelbalance_settings` object (version 2). It includes theme, language, sorting, automatic export, logging, backup count, and the setting for exporting settings. Version 1 settings documents can still be imported.
 
 ---
 
-## 21. pubspec.yaml – Abhängigkeiten
+## 21. pubspec.yaml dependencies
 
-**Dart SDK:** `^3.13.4` · **App-Version:** `0.0.1+4`
+| Package | Use |
+|---------|-----|
+| `provider` | State management (`ChangeNotifier`) |
+| `uuid` | UUIDs for model IDs |
+| `intl` | Locale-aware date and number formatting |
+| `shared_preferences` | Local trips and preferences |
+| `http` | Frankfurter API requests |
+| `file_picker` | JSON file selection |
+| `path_provider` | App directory for logs |
+| `path` | Cross-platform path operations |
+| `pdf` | PDF generation |
+| `printing` | PDF fonts and sharing |
+| `saf_util` | Android SAF folder selection, listing, and deletion |
+| `saf_stream` | Android SAF file reads and writes |
+| `share_plus` | Sharing log files |
+| `material_ui`, `cupertino_ui` | Flutter Material and Cupertino widgets/localization delegates |
+| `flutter_localizations` | Flutter SDK localization support |
+| `cupertino_icons` | Cupertino icons |
 
-| Package | Version | Verwendung |
-|---------|---------|------------|
-| `provider` | ^6.1.5+1 | State-Management (`ChangeNotifier`) |
-| `uuid` | ^4.6.0 | UUID-Generierung für alle Modell-IDs |
-| `intl` | ^0.20.3 | Datums- und Zahlenformatierung (`de_DE`) |
-| `shared_preferences` | ^2.5.5 | Interne Speicherung der Daten, des Ordners und der Sortierung |
-| `http` | ^1.6.0 | HTTP-Anfragen an die Frankfurter API |
-| `file_picker` | ^13.1.0 | Dateiauswahl für den JSON-Import |
-| `path_provider` | ^2.1.6 | App-Ordner für Logdateien |
-| `path` | ^1.9.1 | Plattformübergreifende Pfad-Manipulation |
-| `pdf` | ^3.11.1 | PDF-Erzeugung |
-| `printing` | ^5.13.1 | PDF-Schriften und Teilen (`Printing.sharePdf`) |
-| `saf_util` | ^3.1.1 | Android SAF: Ordnerwahl, Auflisten, Löschen |
-| `saf_stream` | ^4.0.2 | Android SAF: Dateien lesen und schreiben |
-| `share_plus` | ^13.3.1 | Teilen-Menü für Logdateien |
-| `flutter_localizations` | SDK | Deutsche Datumspicker und Dialoge |
-| `cupertino_icons` | ^2.0.0 | iOS-Icons |
+**Development dependencies:** `flutter_test`, `flutter_lints`, and `flutter_launcher_icons`.
 
-**Dev-Abhängigkeiten:** `flutter_test`, `flutter_lints` (^6.0.0), `flutter_launcher_icons` (^0.14.3, Konfiguration für das App-Icon in `pubspec.yaml`).
-
-**Assets:** `assets/icon/app_icon.png`
-
----
-
-## 22. Android-Build-Konfiguration
-
-| Datei | Wichtige Einstellungen |
-|-------|-----------------------|
-| `android/app/build.gradle.kts` | `namespace` / `applicationId`: `com.example.travelbalance` · `compileSdk = 37` · Java/Kotlin-Target 17 · Release derzeit mit **Debug-Signatur** |
-| `android/settings.gradle.kts` | Flutter-Plugin-Loader, Android Gradle Plugin `9.1.0`, Kotlin `2.4.0` |
-| `android/gradle.properties` | `org.gradle.jvmargs=-Xmx8G …`, `android.useAndroidX=true` |
-| `android/local.properties` | Rechnerspezifisch (SDK-Pfade, Version) – wird von Flutter erzeugt und **nicht** eingecheckt |
-| `AndroidManifest.xml` | Berechtigung `INTERNET` (Wechselkurse); App-Label „TravelBalance". Speicherberechtigungen sind nicht nötig, da der Ordner über das SAF gewählt wird |
-
-> Vor einer Veröffentlichung sollten `applicationId` (derzeit das Platzhalter-Präfix `com.example`) und die Release-Signatur angepasst werden: <https://docs.flutter.dev/deployment/android>
+**Assets:** `assets/icon/app_icon.png` and the four JSON localization files under `assets/locales/`.
 
 ---
 
-[← Zurück zur Startseite (README)](../README.md)
+## 22. Android build configuration
 
-*TravelBalance · Code-Dokumentation*
+| File | Important settings |
+|------|--------------------|
+| `android/app/build.gradle.kts` | `namespace` / `applicationId`: `com.example.travelbalance`; Java/Kotlin target 17; release currently uses debug signing |
+| `android/settings.gradle.kts` | Flutter plugin loader and Android/Kotlin Gradle plugins |
+| `android/gradle.properties` | Gradle JVM and AndroidX settings |
+| `android/local.properties` | Machine-specific SDK path; generated by Flutter and not committed |
+| `AndroidManifest.xml` | Internet permission for exchange rates; SAF is used for backup-folder access |
+
+Before publishing, change the placeholder `applicationId` and configure a release signing key: <https://docs.flutter.dev/deployment/android>
+
+---
+
+[🇩🇪 Deutsche Dokumentation](DOKUMENTATION.de.md) · [Back to the README](../README.md)
+
+*TravelBalance · Code Documentation*

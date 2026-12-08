@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../models/models.dart';
+import '../services/app_translation.dart';
 import '../providers/app_provider.dart';
 import '../widgets/app_drawer.dart';
 import '../widgets/event_menu_button.dart';
@@ -15,7 +16,7 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final prov = context.watch<AppProvider>();
-    final sorted = prov.sortedEvents;   // einmal sortieren, hier oben
+    final sorted = prov.sortedEvents; // einmal sortieren, hier oben
 
     return Scaffold(
       appBar: AppBar(
@@ -23,25 +24,31 @@ class HomeScreen extends StatelessWidget {
         actions: [
           PopupMenuButton<EventSortMode>(
             icon: const Icon(Icons.sort),
-            tooltip: 'Sortieren',
+            tooltip: context.tr('Sortieren'),
             initialValue: prov.sortMode,
             onSelected: prov.setSortMode,
-            itemBuilder: (_) => const [
+            itemBuilder: (_) => [
               PopupMenuItem(
-                  value: EventSortMode.dateAsc,
-                  child: Text('Datum aufsteigend')),
+                value: EventSortMode.dateAsc,
+                child: Text(context.tr('Datum aufsteigend')),
+              ),
               PopupMenuItem(
-                  value: EventSortMode.dateDesc,
-                  child: Text('Datum absteigend')),
+                value: EventSortMode.dateDesc,
+                child: Text(context.tr('Datum absteigend')),
+              ),
               PopupMenuItem(
-                  value: EventSortMode.nameAsc, child: Text('Name A–Z')),
+                value: EventSortMode.nameAsc,
+                child: Text(context.tr('Name A–Z')),
+              ),
               PopupMenuItem(
-                  value: EventSortMode.nameDesc, child: Text('Name Z–A')),
+                value: EventSortMode.nameDesc,
+                child: Text(context.tr('Name Z–A')),
+              ),
             ],
           ),
           IconButton(
             icon: const Icon(Icons.add),
-            tooltip: 'Neue Reise',
+            tooltip: context.tr('Neue Reise'),
             onPressed: () => Navigator.push(context,
               MaterialPageRoute(builder: (_) => const AddEditEventScreen())),
           ),
@@ -54,7 +61,7 @@ class HomeScreen extends StatelessWidget {
           if (prov.exportError != null || prov.needsFolder)
             MaterialBanner(
               content: Text(
-                prov.exportError ?? 'Noch kein Sicherungsordner gewählt.',
+                prov.exportError ?? context.tr('Noch kein Sicherungsordner gewählt.'),
               ),
               leading: const Icon(Icons.warning_amber, color: Colors.orange),
               actions: [
@@ -70,8 +77,8 @@ class HomeScreen extends StatelessWidget {
                   },
                   child: Text(
                     prov.folderProblem || prov.needsFolder
-                        ? 'Ordner wählen'
-                        : 'Erneut versuchen',
+                        ? context.tr('Ordner wählen')
+                        : context.tr('Erneut versuchen'),
                   ),
                 ),
               ],
@@ -106,7 +113,7 @@ class HomeScreen extends StatelessWidget {
       floatingActionButton: FloatingActionButton(
         onPressed: () => Navigator.push(context,
           MaterialPageRoute(builder: (_) => const AddEditEventScreen())),
-        tooltip: 'Neue Reise',
+        tooltip: context.tr('Neue Reise'),
         child: const Icon(Icons.add),
       ),
     );
@@ -123,7 +130,8 @@ class _EventCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fmt = DateFormat('dd.MM.yyyy');
+    final locale = Localizations.localeOf(context).toString();
+    final fmt = DateFormat.yMd(locale);
     final total = event.expenses.fold(0.0, (s, e) => s + e.totalEur);
     final color = Theme.of(context).colorScheme.primary;   
 
@@ -159,12 +167,24 @@ class _EventCard extends StatelessWidget {
               const SizedBox(height: 12),
               Row(
                 children: [
-                  _Chip(Icons.people_outline, '${event.participants.length} Personen', color),
+                  _Chip(
+                    Icons.people_outline,
+                    context.tr('Personen: {count}', {
+                      'count': event.participants.length,
+                    }),
+                    color,
+                  ),
                   const SizedBox(width: 8),
-                  _Chip(Icons.receipt_long_outlined, '${event.expenses.length} Ausgaben', color),
+                  _Chip(
+                    Icons.receipt_long_outlined,
+                    context.tr('Ausgaben: {count}', {
+                      'count': event.expenses.length,
+                    }),
+                    color,
+                  ),
                   const Spacer(),
                   Text(
-                    fmtEur(total),   // statt '${total.toStringAsFixed(2)} €'
+                    fmtEur(total, locale),
                     style: TextStyle(
                       fontSize: 18, fontWeight: FontWeight.bold, color: color),
                   ),
@@ -216,15 +236,18 @@ class _EmptyState extends StatelessWidget {
         children: [
           Icon(Icons.travel_explore, size: 80, color: Colors.grey[300]),
           const SizedBox(height: 16),
-          Text('Noch keine Reisen',
-            style: TextStyle(fontSize: 20, color: Colors.grey[600])),
+          Text(
+            context.tr('Noch keine Reisen'),
+            style: TextStyle(fontSize: 20, color: Colors.grey[600]),
+          ),
           const SizedBox(height: 8),
-          Text('Erstelle deine erste Reise!',
+          Text(
+            context.tr('Erstelle deine erste Reise!'),
             style: TextStyle(color: Colors.grey[500])),
           const SizedBox(height: 24),
           FilledButton.icon(
             icon: const Icon(Icons.add),
-            label: const Text('Neue Reise'),
+            label: Text(context.tr('Neue Reise')),
             onPressed: onAdd,
           ),
         ],
