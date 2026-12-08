@@ -143,7 +143,7 @@ Anleitung zur Editor-Einrichtung: <https://docs.flutter.dev/get-started/editor>
     3. Suche in derselben Liste die Variable Path, klicke auf Bearbeiten -> Neu und füge ```%JAVA_HOME%\bin``` hinzu.
 6. Android SDK verbinden:
    ```bash
-   flutter config --android-sdk Path\to\Android-SDK\
+   flutter config --android-sdk Pfad\zum\Android-SDK\
    ```
 7. Android-Lizenzen akzeptieren:
    ```bash
