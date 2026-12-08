@@ -1,7 +1,7 @@
 # Android Release Signing (Keystore Setup)
 
 To ensure app updates on Android work smoothly, all builds (Laptop 1, Laptop 2, and GitHub Actions) must be created using the same signing key. Otherwise, Android will block the installation (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`).
-
+  
 ## 1. Create a Keystore Once
 
 Generate the key on your primary machine using PowerShell:

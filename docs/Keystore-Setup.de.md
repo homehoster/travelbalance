@@ -1,5 +1,5 @@
 # Android Release-Signatur (Keystore-Setup)
-
+  
 Damit App-Updates auf Android reibungslos funktionieren, müssen alle Builds (Laptop 1, Laptop 2 und GitHub Actions) mit demselben Signaturschlüssel erstellt werden. Andernfalls blockiert Android die Installation (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`).
 
 ## 1. Keystore einmalig erstellen
