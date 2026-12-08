@@ -208,7 +208,6 @@ flutter build ios --release
 
 > ⚠️ **Notes**
 > - `android/local.properties` contains machine-specific SDK paths. Flutter generates it automatically; it should not be committed.
-> - The release build currently uses the debug signing key. For distribution (for example, through Google Play), configure your own signing key: <https://docs.flutter.dev/deployment/android>
 
 More Flutter basics: <https://docs.flutter.dev/get-started/codelab>
 

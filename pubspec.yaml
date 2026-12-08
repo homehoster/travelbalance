@@ -50,8 +50,9 @@ dependencies:
   saf_stream: ^4.0.2
   share_plus: ^13.3.1
   package_info_plus: ^10.2.2
-  material_ui: any
-  cupertino_ui: any
+  material_ui: ^1.13.0
+  cupertino_ui: ^1.1.8
+
 
 flutter_launcher_icons:
   android: true

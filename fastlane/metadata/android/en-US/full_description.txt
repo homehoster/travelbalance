@@ -1,0 +1,50 @@
+<p>TravelBalance splits the cost of a trip among everyone travelling together. Record who paid and who benefited; the app calculates who owes whom and how much.</p>
+
+<p><b>What can TravelBalance do?</b></p>
+<ul>
+  <li>🗺️ <b>Create trips</b> — add a name, date range, and any number of travellers.</li>
+  <li>💶 <b>Record expenses</b> — enter a date, amount, category, and note. Multiple people can pay different amounts for the same expense.</li>
+  <li>⚖️ <b>Split expenses flexibly</b> — divide an expense equally among everyone or selected people, or enter custom amounts. The app immediately shows how much has been allocated and what remains.</li>
+  <li>💱 <b>Foreign currencies</b> — exchange rates are fetched automatically, and amounts are also converted to <b>euros</b>.</li>
+  <li>🏷️ <b>Categories</b> — accommodation, food and drinks, transport, activities, shopping, tolls, and other. Add custom categories for each trip.</li>
+  <li>📊 <b>Statistics</b> — see total expenses and amounts paid by person and category; filter by date range.</li>
+  <li>🤝 <b>Balances</b> — see <b>who should pay whom and how much</b> to settle up. Record payments already made as settlement entries.</li>
+  <li>📄 <b>Share a PDF</b> — share balances, statistics, and the expense list from the system share menu.</li>
+  <li>💾 <b>Automatic JSON backups</b> — see details below.</li>
+  <li>🌐 <b>Four app languages</b> — use the device language by default or choose German, English, French, or Spanish in Settings.</li>
+</ul>
+
+<p><b>An example</b></p>
+<p>Anna, Ben, and Clara are travelling together:</p>
+<ul>
+  <li>Anna pays Hotel: €300.00</li>
+  <li>Ben pays Dinner: €90.00</li>
+  <li>Clara pays Tolls: €60.00</li>
+</ul>
+<p>The total is €450, so each person owes €150. TravelBalance calculates:</p>
+<ul>
+  <li><b>Clara pays Anna</b> €90.00</li>
+  <li><b>Ben pays Anna</b> €60.00</li>
+</ul>
+<p>Everyone is settled with just two transfers.</p>
+
+<p><b>Back up data: JSON export and import</b></p>
+<p>Your data belongs to you. TravelBalance stores a readable <b>JSON file</b> in a folder you choose.</p>
+
+<p><b>Export</b></p>
+<ul>
+  <li>Choose a backup folder once in <b>Settings</b>.</li>
+  <li>Whenever a trip, expense, or settlement entry is saved or deleted, the app updates <i>travelbalance_export.json</i>.</li>
+  <li>Before replacing the file, the previous version is saved as a dated copy (for example, <i>travelbalance_export_2026_10_06.json</i>). Up to <b>5 backups</b> are kept; the oldest is removed automatically.</li>
+  <li>Use <b>Settings → Export now</b> to create a backup at any time.</li>
+  <li>The app warns you if the backup folder is deleted or becomes unavailable.</li>
+</ul>
+
+<p><b>Import</b></p>
+<ul>
+  <li>Choose <b>Settings → Import JSON</b> and select a backup file.</li>
+  <li>⚠️ Import <b>replaces all existing trips</b> with the contents of the file. Export first if you want to keep the current data.</li>
+</ul>
+<p>Use this to back up your data, move it to a new phone, or process it with other tools.</p>
+
+<p>More information: https://github.com/homehoster/travelbalance</p>

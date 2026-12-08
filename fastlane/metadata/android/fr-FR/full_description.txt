@@ -1,0 +1,50 @@
+<p>TravelBalance partage les frais d'un voyage entre tous les participants. Enregistrez qui a payé et qui en a bénéficié ; l'application calcule automatiquement qui doit combien à qui.</p>
+
+<p><b>Que peut faire TravelBalance ?</b></p>
+<ul>
+  <li>🗺️ <b>Créer des voyages</b> — ajoutez un nom, une période et autant de voyageurs que vous le souhaitez.</li>
+  <li>💶 <b>Enregistrer des dépenses</b> — saisissez une date, un montant, une catégorie et une note. Plusieurs personnes peuvent payer des montants différents pour une même dépense.</li>
+  <li>⚖️ <b>Partager les dépenses avec souplesse</b> — répartissez une dépense équitablement entre tout le monde ou certaines personnes, ou saisissez des montants personnalisés. L'application affiche immédiatement ce qui a été réparti et ce qu'il reste.</li>
+  <li>💱 <b>Devises étrangères</b> — les taux de change sont récupérés automatiquement et les montants sont également convertis en <b>euros</b>.</li>
+  <li>🏷️ <b>Catégories</b> — hébergement, alimentation et boissons, transport, activités, achats, péages et autres. Ajoutez des catégories personnalisées pour chaque voyage.</li>
+  <li>📊 <b>Statistiques</b> — consultez le total des dépenses et les montants payés par personne et par catégorie ; filtrez par période.</li>
+  <li>🤝 <b>Soldes</b> — voyez en un coup d'œil <b>qui doit payer combien à qui</b> pour équilibrer les comptes. Enregistrez les remboursements déjà effectués comme règlements.</li>
+  <li>📄 <b>Partager un PDF</b> — partagez les soldes, les statistiques et la liste des dépenses via le menu de partage du système.</li>
+  <li>💾 <b>Sauvegardes JSON automatiques</b> — voir les détails ci-dessous.</li>
+  <li>🌐 <b>Quatre langues disponibles</b> — utilise la langue de l'appareil par défaut, ou choisissez l'allemand, l'anglais, le français ou l'espagnol dans les paramètres.</li>
+</ul>
+
+<p><b>Un exemple</b></p>
+<p>Anna, Ben et Clara voyagent ensemble :</p>
+<ul>
+  <li>Anna paie l'hôtel : 300,00 €</li>
+  <li>Ben paie le dîner : 90,00 €</li>
+  <li>Clara paie les péages : 60,00 €</li>
+</ul>
+<p>Le total est de 450 €, soit 150 € par personne. TravelBalance calcule :</p>
+<ul>
+  <li><b>Clara paie à Anna</b> 90,00 €</li>
+  <li><b>Ben paie à Anna</b> 60,00 €</li>
+</ul>
+<p>Tous les comptes sont équilibrés en seulement deux virements.</p>
+
+<p><b>Sauvegarder les données : exportation et importation JSON</b></p>
+<p>Vos données vous appartiennent. TravelBalance enregistre un <b>fichier JSON</b> lisible dans le dossier de votre choix.</p>
+
+<p><b>Exportation</b></p>
+<ul>
+  <li>Choisissez un dossier de sauvegarde une seule fois dans les <b>Paramètres</b>.</li>
+  <li>À chaque enregistrement ou suppression d'un voyage, d'une dépense ou d'un règlement, l'application met à jour le fichier <i>travelbalance_export.json</i>.</li>
+  <li>Avant de remplacer le fichier, la version précédente est conservée sous forme de copie datée (par exemple, <i>travelbalance_export_2026_10_06.json</i>). Jusqu'à <b>5 sauvegardes</b> sont conservées ; la plus ancienne est supprimée automatiquement.</li>
+  <li>Utilisez <b>Paramètres → Exporter maintenant</b> pour créer une sauvegarde à tout moment.</li>
+  <li>L'application vous avertit si le dossier de sauvegarde est supprimé ou devient inaccessible.</li>
+</ul>
+
+<p><b>Importation</b></p>
+<ul>
+  <li>Choisissez <b>Paramètres → Importer JSON</b> et sélectionnez un fichier de sauvegarde.</li>
+  <li>⚠️ L'importation <b>remplace tous les voyages existants</b> par le contenu du fichier. Exportez d'abord vos données si vous souhaitez conserver l'état actuel.</li>
+</ul>
+<p>Utilisez cette fonction pour sauvegarder vos données, les transférer vers un nouveau téléphone ou les traiter avec d'autres outils.</p>
+
+<p>Plus d'informations : https://github.com/homehoster/travelbalance</p>

@@ -197,7 +197,7 @@ flutter run
 
 >💡 **Keystore-Setup**
  Vor der ersten Installation auf dem einem Geräte muss noch ein gemeinsamer Keystore für GitHub und unterschiedliche Entwicklergeräte erstellt werden. So wird sicher gestellt, dass die App immer mit dem selben Key signiert wird.Andernfalls besteht das Risiko, dass die APK nicht als Update über echte Release-Builds installiert werden kann.
- *Anleitung:** [Keystor-Setup](docs/Keystor-Setup.de.md)
+ *Anleitung:** [Keystor-Setup](docs/Keystore-Setup.de.md)
 
 
 ```bash
@@ -214,7 +214,6 @@ flutter build ios --release
 
 > ⚠️ **Hinweise**
 > - Die Datei `android/local.properties` enthält Pfade deines Rechners (SDK-Ordner). Flutter erzeugt sie automatisch; sie gehört **nicht** ins Git-Repository.
-> - Der Release-Build ist derzeit mit dem Debug-Schlüssel signiert. Für eine Veröffentlichung (z. B. im Play Store) brauchst du eine eigene Signatur: <https://docs.flutter.dev/deployment/android>
 
 Weitere Flutter-Grundlagen: <https://docs.flutter.dev/get-started/codelab>
 

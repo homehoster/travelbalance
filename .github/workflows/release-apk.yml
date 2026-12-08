@@ -85,6 +85,7 @@ jobs:
         run: flutter pub get
 
       - name: Keystore dekodieren
+        if: steps.version.outputs.is_new_version == 'true' || github.event_name == 'workflow_dispatch'
         run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > ${{ runner.temp }}/app-dev-key.p12
 
       - name: Release-APK bauen
@@ -95,11 +96,15 @@ jobs:
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-        run: flutter build apk --release
+        run: |
+          flutter build apk --release
+          flutter build appbundle --release
 
       - name: APK umbenennen
         if: steps.version.outputs.is_new_version == 'true' || github.event_name == 'workflow_dispatch'
-        run: cp build/app/outputs/flutter-apk/app-release.apk ${{ env.APP_NAME }}_${{ steps.version.outputs.tag_name }}.apk
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk ${{ env.APP_NAME }}_${{ steps.version.outputs.tag_name }}.apk
+          cp build/app/outputs/bundle/release/app-release.aab ${{ env.APP_NAME }}_${{ steps.version.outputs.tag_name }}.aab
 
       - name: Git-Tag & GitHub Release erstellen
         if: steps.version.outputs.is_new_version == 'true' && github.event_name == 'push'
@@ -107,6 +112,8 @@ jobs:
         with:
           tag_name: ${{ steps.version.outputs.tag_name }}
           name: ${{ env.APP_NAME }} ${{ steps.version.outputs.tag_name }}
-          files: ${{ env.APP_NAME }}_${{ steps.version.outputs.tag_name }}.apk
+          files: |
+            ${{ env.APP_NAME }}_${{ steps.version.outputs.tag_name }}.apk
+            ${{ env.APP_NAME }}_${{ steps.version.outputs.tag_name }}.aab
           generate_release_notes: true
           prerelease: ${{ contains(steps.version.outputs.tag_name, '-') }}

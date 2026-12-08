@@ -1,0 +1,50 @@
+<p>TravelBalance teilt die Kosten einer Reise unter allen Mitreisenden auf. Erfasse, wer bezahlt hat und für wen die Ausgabe war – die App berechnet automatisch, wer wem wie viel schuldet.</p>
+
+<p><b>Was kann TravelBalance?</b></p>
+<ul>
+  <li>🗺️ <b>Reisen anlegen</b> — Name, Zeitraum und beliebig viele Mitreisende hinzufügen.</li>
+  <li>💶 <b>Ausgaben erfassen</b> — Datum, Betrag, Kategorie und Notiz eintragen. Mehrere Personen können unterschiedliche Teilbeträge für dieselbe Ausgabe bezahlen.</li>
+  <li>⚖️ <b>Ausgaben flexibel aufteilen</b> — Kosten gleichmäßig auf alle oder ausgewählte Personen verteilen oder individuelle Beträge eingeben. Die App zeigt sofort, wie viel bereits aufgeteilt wurde und welcher Restbetrag noch offen ist.</li>
+  <li>💱 <b>Fremdwährungen</b> — Wechselkurse werden automatisch abgerufen und Beträge zusätzlich in <b>Euro</b> umgerechnet.</li>
+  <li>🏷️ <b>Kategorien</b> — Unterkunft, Essen und Trinken, Transport, Aktivitäten, Einkäufe, Maut und Sonstiges. Für jede Reise lassen sich eigene Kategorien hinzufügen.</li>
+  <li>📊 <b>Statistiken</b> — Gesamtausgaben sowie gezahlte Beträge nach Person und Kategorie einsehen und nach Zeitraum filtern.</li>
+  <li>🤝 <b>Salden</b> — Auf einen Blick sehen, <b>wer wem wie viel zahlen muss</b>, um alles auszugleichen. Bereits geleistete Zahlungen lassen sich als Ausgleichszahlung verbuchen.</li>
+  <li>📄 <b>PDF teilen</b> — Salden, Statistiken und Ausgabenliste direkt über das Teilen-Menü des Systems versenden.</li>
+  <li>💾 <b>Automatische JSON-Backups</b> — Details siehe unten.</li>
+  <li>🌐 <b>Vier App-Sprachen</b> — Standardmäßig wird die Gerätesprache verwendet; alternativ sind Deutsch, Englisch, Französisch oder Spanisch in den Einstellungen wählbar.</li>
+</ul>
+
+<p><b>Ein Beispiel</b></p>
+<p>Anna, Ben und Clara reisen gemeinsam:</p>
+<ul>
+  <li>Anna bezahlt Hotel: 300,00 €</li>
+  <li>Ben bezahlt Abendessen: 90,00 €</li>
+  <li>Clara bezahlt Maut: 60,00 €</li>
+</ul>
+<p>Die Gesamtkosten betragen 450 €, also entfallen auf jede Person 150 €. TravelBalance berechnet:</p>
+<ul>
+  <li><b>Clara zahlt an Anna</b> 90,00 €</li>
+  <li><b>Ben zahlt an Anna</b> 60,00 €</li>
+</ul>
+<p>Mit nur zwei Überweisungen sind alle Ausgaben ausgeglichen.</p>
+
+<p><b>Datensicherung: JSON-Export und -Import</b></p>
+<p>Deine Daten gehören dir. TravelBalance speichert eine lesbare <b>JSON-Datei</b> in einem von dir gewählten Ordner.</p>
+
+<p><b>Export</b></p>
+<ul>
+  <li>Wähle einmalig einen Backup-Ordner in den <b>Einstellungen</b> aus.</li>
+  <li>Sobald eine Reise, Ausgabe oder Ausgleichszahlung gespeichert oder gelöscht wird, aktualisiert die App automatisch die Datei <i>travelbalance_export.json</i>.</li>
+  <li>Vor dem Überschreiben wird die vorherige Version als Kopie mit Datum gesichert (z. B. <i>travelbalance_export_2026_10_06.json</i>). Es werden bis zu <b>5 Backups</b> aufbewahrt; das älteste wird automatisch entfernt.</li>
+  <li>Über <b>Einstellungen → Jetzt exportieren</b> kannst du jederzeit manuell ein Backup erstellen.</li>
+  <li>Die App warnt dich, falls der Backup-Ordner gelöscht wurde oder nicht mehr verfügbar ist.</li>
+</ul>
+
+<p><b>Import</b></p>
+<ul>
+  <li>Wähle <b>Einstellungen → JSON importieren</b> und wähle eine Backup-Datei aus.</li>
+  <li>⚠️ Der Import <b>ersetzt alle bestehenden Reisen</b> durch den Inhalt der Datei. Exportiere deine Daten vorher, wenn du den aktuellen Stand behalten möchtest.</li>
+</ul>
+<p>Nutze diese Funktion, um deine Daten zu sichern, auf ein neues Smartphone umzuziehen oder sie mit anderen Werkzeugen weiterzuverarbeiten.</p>
+
+<p>Weitere Informationen: https://github.com/homehoster/travelbalance</p>

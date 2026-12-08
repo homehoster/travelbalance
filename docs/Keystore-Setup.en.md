@@ -76,7 +76,6 @@ android {
             }
         }
     }
-}
 ```
 
 ## 4. Set Up GitHub Actions
