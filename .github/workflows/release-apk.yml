@@ -137,8 +137,6 @@ jobs:
             "${{ secrets.KEY_ALIAS }}"
           jarsigner -verify -certs "$NAME.aab" | head -n 20
       # Emde: Alternative Signierungsmethode wegwne F-Droid: 
-      
-
 
       - name: Git-Tag & GitHub Release erstellen
         if: steps.version.outputs.is_new_version == 'true' && github.event_name == 'push'
