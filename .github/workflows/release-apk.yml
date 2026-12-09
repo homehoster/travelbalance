@@ -88,26 +88,6 @@ jobs:
         if: steps.version.outputs.is_new_version == 'true' || github.event_name == 'workflow_dispatch'
         run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > ${{ runner.temp }}/app-dev-key.p12
         
-      # # Beginn der alternativen Signierungsmethode (funktioniert nicht mit F-Droid):
-      # - name: Release-APK bauen
-      #   if: steps.version.outputs.is_new_version == 'true' || github.event_name == 'workflow_dispatch'
-      #   # Flutter zieht sich Version & Build-Nummer direkt aus der pubspec.yaml
-      #   env:
-      #     STORE_FILE: ${{ runner.temp }}/app-dev-key.p12
-      #     STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
-      #     KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-      #     KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-      #   run: |
-      #     flutter build apk --release
-      #     flutter build appbundle --release
-
-      # - name: APK umbenennen
-      #   if: steps.version.outputs.is_new_version == 'true' || github.event_name == 'workflow_dispatch'
-      #   run: |
-      #     cp build/app/outputs/flutter-apk/app-release.apk ${{ env.APP_NAME }}_${{ steps.version.outputs.tag_name }}.apk
-      #     cp build/app/outputs/bundle/release/app-release.aab ${{ env.APP_NAME }}_${{ steps.version.outputs.tag_name }}.aab
-      # # Ende der alternativen Signierungsmethode (funktioniert nicht mit F-Droid):
-      
       # Alternative Signierungsmethode wegwne F-Droid: 
       - name: Release-APK und AAB bauen und signieren
         if: steps.version.outputs.is_new_version == 'true' || github.event_name == 'workflow_dispatch'
