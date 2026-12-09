@@ -8,6 +8,10 @@
 ![Dart](https://img.shields.io/badge/Dart-0175C2?logo=dart&logoColor=white)
 ![Platforms](https://img.shields.io/badge/Android-Target%3A%20Android%20%26%20iOS-3DDC84?logo=android&logoColor=white)
 
+[<img src="https://f-droid.org/badge/get-it-on.png"
+    alt="Get it on F-Droid"
+    height="50">](https://f-droid.org/packages/YOUR.APP.ID)
+
 TravelBalance splits the cost of a trip among everyone travelling together. Record who paid and who benefited; the app calculates who owes whom and how much.
 
 > 📖 For technical details about the code, see the **[code documentation](docs/DOKUMENTATION.md)**.
