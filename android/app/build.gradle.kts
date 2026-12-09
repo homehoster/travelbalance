@@ -54,13 +54,15 @@ android {
         // if no key availibe it use the local debug.keystore
         // risk: in case of a new key Android cannot install a update
         release {
-            val hasReleaseKey = signingConfigs.getByName("release").storeFile != null
-            signingConfig = if (hasReleaseKey) {
-                signingConfigs.getByName("release")
-            } else {
-                println("WARN: no release-keystore found – use debug-signatur as fallback - look at android/app/build.gradle.kts")
-                signingConfigs.getByName("debug")
-            }
+            // Beginn der Löschung Signierung wegen F-Droid-Fehler:
+        //    val hasReleaseKey = signingConfigs.getByName("release").storeFile != null
+        //   signingConfig = if (hasReleaseKey) {
+        //        signingConfigs.getByName("release")
+        //    } else {
+        //        println("WARN: no release-keystore found – use debug-signatur as fallback - look at android/app/build.gradle.kts")
+        //        signingConfigs.getByName("debug")
+        //    }
+            // Ende der Löschung Signierung wegen F-Droid-Fehler:
         }
     }
 }
