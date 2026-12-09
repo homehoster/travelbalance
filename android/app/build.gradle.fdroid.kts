@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "com.github.homehoster.travelbalance"
-    compileSdk = 37 // flutter.compileSdkVersion
+    compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
