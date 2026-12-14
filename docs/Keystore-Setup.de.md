@@ -8,7 +8,7 @@ Erstelle den Schlüssel auf dem Hauptrechner per PowerShell:
 
 ```powershell
 cd Pfad\zu\deinem\Keyordner
-keytool -genkey -v -keystore .\app-dev-key.p12 -storetype PKCS12 -keyalg RSA -keysize 2048 -validity 10000 -alias devkey
+keytool -genkey -v -keystore .\app-release-key.p12 -storetype PKCS12 -keyalg RSA -keysize 2048 -validity 10000 -alias releasekey
 ```
 * **Backup:** Speichere die `.p12`-Datei inklusive Passwörtern sicher im Passwortmanager und kopiere sie lokal auf alle weiteren Entwicklungsrechner.
 * **Git-Schutz:** Trage `*.p12`, `*.jks`, `*.keystore` und `key.properties` in die `.gitignore` ein, damit sie niemals ins Repository gelangen.
@@ -20,8 +20,8 @@ Erstelle auf jedem Entwicklungsrechner die lokale Datei `android/key.properties`
 ```properties
 storePassword=DEIN_PASSWORT
 keyPassword=DEIN_PASSWORT
-keyAlias=devkey
-storeFile=Pfad\\zu\\deinem\\Keyordner\\app-dev-key.p12
+keyAlias=releasekey
+storeFile=Pfad\\zu\\deinem\\Keyordner\\app-release-key.p12
 ```
 ## 3. Gradle-Anbindung (`android/app/build.gradle.kts`)
 
@@ -82,7 +82,8 @@ android {
 
 ### A) Keystore in Base64 umwandeln (PowerShell)
 ```powershell
-[Convert]::ToBase64String([IO.File]::ReadAllBytes("Pfad\zu\deinem\Keyordner\app-dev-key.p12")) | Set-Clipboard
+cd Pfad\zu\deinem\Keyordner\
+[Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path "app-release-key.p12"))) | Set-Clipboard
 ```
 
 ### B) Repository Secrets hinterlegen
@@ -90,16 +91,16 @@ Lege unter **Settings → Secrets and variables → Actions** folgende Secrets a
 * `KEYSTORE_BASE64`: Inhalt aus der Zwischenablage
 * `STORE_PASSWORD`: Passwort des Keystores
 * `KEY_PASSWORD`: Passwort des Alias
-* `KEY_ALIAS`: `devkey`
+* `KEY_ALIAS`: `releasekey`
 
 ### C) Workflow-Schritte ergänzen (`.github\workflows\release-apk.yml`)
 ```yaml
 - name: Keystore dekodieren
-  run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > ${{ runner.temp }}/app-dev-key.p12
+  run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > ${{ runner.temp }}/app-release-key.p12
 
 - name: Release APK bauen
   env:
-    STORE_FILE: ${{ runner.temp }}/app-dev-key.p12
+    STORE_FILE: ${{ runner.temp }}/app-release-key.p12
     STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
     KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
     KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
@@ -108,6 +109,6 @@ Lege unter **Settings → Secrets and variables → Actions** folgende Secrets a
 
 ## 5. Checkliste für Updates
 1. **Einmaliger Wechsel:** Falls bereits eine ältere App-Version mit einem anderen Keystore installiert ist, vorher Daten sichern (z. B. JSON-Export), alte App deinstallieren und die neu signierte Version installieren.
-2. **Identische Signatur:** Ab sofort für alle Builds ausschließlich `app-dev-key.p12` verwenden.
+2. **Identische Signatur:** Ab sofort für alle Builds ausschließlich `app-release-key.p12` verwenden.
 3. **Build-Nummer erhöhen:** Vor jedem neuen Release die Zahl hinter dem `+` in der `pubspec.yaml` hochzählen (z. B. `version: 1.1.0+3`).
 4. **Gleiche Build-Art:** Durchgehend dieselbe Methode nutzen (entweder immer `--split-per-abi` oder immer Standard-APK).
